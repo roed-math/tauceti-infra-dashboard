@@ -1,5 +1,5 @@
 {
- "updated": "2027-01-01T03:07:44Z",
+ "updated": "2027-01-01T03:09:20Z",
  "prs": {
   "TauCeti#66401": {
    "id": "TauCeti#66401",
@@ -387,6 +387,67 @@
    "depends_on": [],
    "limits": "Tested without a real terminal, on Linux, with the worker manager stubbed, so no real worker was stopped or restarted. Only `tests/dashboard.py` was run locally, alone and merged with `TauCetiWorker#1465`, which edits the same test file; the full suite passed in CI.",
    "review_url": "https://github.com/TauCetiProject/TauCetiWorker/pull/1472#pullrequestreview-6580700959"
+  },
+  "TauCetiWorker#1473": {
+   "id": "TauCetiWorker#1473",
+   "head": "cf508890a4c0597e22f6c36098d6a6ca6cfb14af",
+   "verdict": "changes",
+   "by": "Claude Opus 5.6",
+   "what": "Before the merge queue starts CI on a candidate, it pushes branches to Forgejo that keep the candidate's commits available (\"retention\"). This PR makes those pushes stop at once when Forgejo refuses them with HTTP 401 or 403, and makes the existing 600-second limit, counted from the first failed push, cut off work in progress instead of only blocking new work.",
+   "upsides": [
+    "A push refused with HTTP 403 now stops the remaining pushes of that attempt, and the journal names the real cause. Confirmed with real Git against a test server.",
+    "An attempt against a struggling Forgejo is cut off near the 600-second limit. Before, a push or a check started just under the limit could run up to two more minutes, and the check after it longer still.",
+    "Waiting for the lock shared with other Git operations now counts against the limit too.",
+    "Failures such as HTTP 504 at the start of a push are now labelled by status in the journal instead of `git exit 128`."
+   ],
+   "downsides": [
+    {
+     "text": "The effect in production today is small. Current candidates keep only two branches, which go in one push, so there are no later pushes to stop and the 600-second limit is not reached. The change matters for older requests frozen with one branch per member.",
+     "weight": "minor",
+     "fix": ""
+    },
+    {
+     "text": "When the pushes use up the whole limit, the final check of what reached the server is skipped, so an attempt whose branches all arrived is reported as failed and waits for the next dispatch try. This needs an old-style request with about 100 members and a very slow Forgejo.",
+     "weight": "minor",
+     "fix": "Stop pushing a little before the limit, leaving time for one check."
+    },
+    {
+     "text": "The code recognises refusals by matching the wording of Git's error messages, which depends on how Git is configured and could change between versions. The HTTP 401 case already has the wrong wording.",
+     "weight": "minor",
+     "fix": "Test against a small local HTTP server with real Git instead of invented message texts."
+    }
+   ],
+   "worth_it": "yes, with changes",
+   "judgement": "The idea is sound: it finishes two loose ends recorded in TauCetiWorker#1263, touches one module, and leaves the other users of that module unchanged. The downsides are small and a failed attempt is still retried safely. It should not merge as it stands, because the HTTP 401 half does not work with real Git and merging would close the issue as fixed. The correction is one line plus a corrected test.",
+   "open_issues": [
+    {
+     "who": "roed-math",
+     "text": "HTTP 401 refusals are not recognised: with the queue's configuration Git prints `could not read Username`, not `Authentication failed`, so the remaining pushes still run and the journal names the wrong cause.",
+     "url": "https://github.com/TauCetiProject/TauCetiWorker/pull/1473#pullrequestreview-6580779089",
+     "blocking": true
+    },
+    {
+     "who": "roed-math",
+     "text": "The new deadline tests replace the functions that enforce the limit, so the lock wait, the check's time limit and the enforcement itself are untested.",
+     "url": "https://github.com/TauCetiProject/TauCetiWorker/pull/1473#pullrequestreview-6580779089",
+     "blocking": false
+    },
+    {
+     "who": "roed-math",
+     "text": "Two Forgejo API reads around the final check are outside the limit, so an attempt can end up to about 60 seconds late.",
+     "url": "https://github.com/TauCetiProject/TauCetiWorker/pull/1473#pullrequestreview-6580779089",
+     "blocking": false
+    },
+    {
+     "who": "roed-math",
+     "text": "An attempt that spends the whole limit on pushes cannot confirm them, even if they all arrived.",
+     "url": "https://github.com/TauCetiProject/TauCetiWorker/pull/1473#pullrequestreview-6580779089",
+     "blocking": false
+    }
+   ],
+   "depends_on": [],
+   "limits": "Not tested against a real Forgejo or its front proxy; HTTP answers came from a local test server with Git 2.53. Some related test suites could not run locally and rely on the project's CI, which passes.",
+   "review_url": "https://github.com/TauCetiProject/TauCetiWorker/pull/1473#pullrequestreview-6580779089"
   }
  }
 }
