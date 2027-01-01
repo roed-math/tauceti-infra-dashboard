@@ -1,5 +1,5 @@
 {
- "updated": "2027-01-01T03:35:55Z",
+ "updated": "2027-01-01T03:37:46Z",
  "prs": {
   "TauCetiWorker#1471": {
    "id": "TauCetiWorker#1471",
@@ -1138,6 +1138,32 @@
    "depends_on": [],
    "limits": "Not checked: macOS, a real kernel out-of-memory kill, a real systemd unit, and a live Forgejo. The kill cases were run on Linux against a fake Forgejo.",
    "review_url": "https://github.com/TauCetiProject/TauCetiWorker/pull/1464#pullrequestreview-6580763242"
+  },
+  "TauCetiWorker#1465": {
+   "id": "TauCetiWorker#1465",
+   "head": "a28bdb398723d84eaae316c5cb09f35521fde262",
+   "verdict": "pass",
+   "by": "Claude Opus 5.6",
+   "what": "Two tests in the worker's suite could fail on a slow machine although nothing was broken: one for the Workers view of the terminal dashboard, one for the pause after a failed review lease. Both now wait, for at most five seconds, until the state they check has arrived. Only test files change.",
+   "upsides": [
+    "Fewer false failures of the `test (portable)` CI job. The author says each one costs a rerun of about 20 minutes, and the lease failure also hit `TauCetiWorker#1470`.",
+    "No assertion was removed or weakened. Both tests still fail when the behaviour they check is deliberately broken.",
+    "With the slow order forced, both tests fail on `main` and pass here."
+   ],
+   "downsides": [],
+   "worth_it": "yes",
+   "judgement": "Yes. It removes false CI failures without changing the program or loosening what the tests check. The problem found in the first review, a wait that could end too early, is fixed and was retested. It can merge before or after `TauCetiWorker#1472`, which fixes the cursor problem in the dashboard itself; the two merge cleanly and their tests pass together.",
+   "open_issues": [
+    {
+     "who": "roed-math",
+     "text": "The dashboard test can still fail if the two-second refresh timer starts a load just before the `down` key and it lands before `space`. This was seen only when forced, and `TauCetiWorker#1472` removes the cause, so nothing needs to change here.",
+     "url": "https://github.com/TauCetiProject/TauCetiWorker/pull/1465#pullrequestreview-6580888023",
+     "blocking": false
+    }
+   ],
+   "depends_on": [],
+   "limits": "All failures were produced with injected delays; neither race was reproduced under real load. Only the two changed test files were run locally, on Linux; the rest of the suite was left to CI, which is green.",
+   "review_url": "https://github.com/TauCetiProject/TauCetiWorker/pull/1465#pullrequestreview-6580888023"
   },
   "TauCetiWorker#1466": {
    "id": "TauCetiWorker#1466",
