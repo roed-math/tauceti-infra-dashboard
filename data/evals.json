@@ -1,5 +1,5 @@
 {
- "updated": "2027-01-01T03:50:00Z",
+ "updated": "2027-01-01T03:51:37Z",
  "prs": {
   "TauCetiWorker#1340": {
    "id": "TauCetiWorker#1340",
@@ -555,6 +555,60 @@
    ],
    "depends_on": [],
    "limits": "All 27 section-check tests pass at this head. The workflow's steps were repeated by hand on one real PR, not run in GitHub Actions: no CI run of this version has had a depends-on block yet. `TauCetiRoadmapWorker#190` was read only in its description."
+  },
+  "TauCetiRoadmapWorker#216": {
+   "id": "TauCetiRoadmapWorker#216",
+   "head": "b6e18f8f413b54d183d5ddd9fb224dec9eede2ee",
+   "verdict": "changes",
+   "by": "Claude Opus 5.6",
+   "what": "A roadmap pull request that changes existing sections must carry a fingerprint record, a small file that says for each changed section whether the change is editorial or strengthens it. This change does two things. First, when the AI reviewer corrects a pull request whose record was already incomplete, the worker now completes the record in the same round, and if it cannot, it says so and does not treat the round as finished. Second, before the hourly job adds the approval label `awaiting-human-approval`, it now runs the section and record checks itself on the merge with today's `main` whenever the pull request's own CI result is red, instead of trusting a result that may be out of date.",
+   "upsides": [
+    "Accepted pull requests no longer wait for a person just because their record is incomplete. On an old head of `TauCetiRoadmap#2221`, with the kinds supplied by a script, the worker turned 115 sections without a kind into a record that passes the check.",
+    "The approval label follows the real state. `TauCetiRoadmap#7162` has a red CI run but passes on today's `main`; `TauCetiRoadmap#7209` really fails, and the reason is now given.",
+    "Kinds and notes a person already wrote are kept. In 8,400 random cases none was lost; the version before the last fix lost some in 124 of 1,050.",
+    "When the record cannot be completed, the reply says why and names the command that shows where it stands and can write it."
+   ],
+   "downsides": [
+    {
+     "text": "The code that repairs a damaged record is long and hard to follow, and it took many review rounds to get right. Much of it handles leftover placeholders, duplicate entries and malformed entries. None of the 80 record files on the 457 open pull requests checked has any of these.",
+     "weight": "moderate",
+     "fix": "Keep it now that it is well tested, but add no further special cases: leave any other damaged record to a person, with the reason given."
+    },
+    {
+     "text": "Pull requests with two record files of their own get an extra full AI review after each small correction. Four open pull requests have two files, but none is by someone whose pull requests the worker repairs, so none is affected today.",
+     "weight": "moderate",
+     "fix": "Decide whether the record is behind from the result of the check itself. This is the blocking finding of the review."
+    },
+    {
+     "text": "Each repair of an incomplete record costs one more agent run and several more runs of the check. The run on `TauCetiRoadmap#2221` took about five minutes on a busy machine, without the agent's own time.",
+     "weight": "minor",
+     "fix": "None needed. It happens only when the record is incomplete or the repair changes a section."
+    },
+    {
+     "text": "The hourly label job now also checks out the merge of pull requests with a red check, as data, and runs the scripts from `main` on it. The comment at the top of that workflow in TauCetiRoadmap says it never checks out pull request code, which will no longer be accurate.",
+     "weight": "minor",
+     "fix": "Update that comment in TauCetiRoadmap when this is merged."
+    }
+   ],
+   "worth_it": "yes, with changes",
+   "judgement": "Both parts solve problems seen on real pull requests, and both worked when tried on real ones. The cost is a good deal of intricate code for the record. That is acceptable because the results are checked again before they are pushed, and a case the worker cannot handle is left alone with a reason. The one blocking problem is small and should be fixed before merging.",
+   "open_issues": [
+    {
+     "who": "Claude Opus 5.6",
+     "text": "A pull request with two complete record files is treated as if its record were incomplete, so each small correction leads to another full review and the label `ai-found-no-errors` is held back. This does not happen on `main`.",
+     "url": "https://github.com/TauCetiProject/TauCetiRoadmapWorker/pull/216#issuecomment-8272433034",
+     "blocking": true
+    },
+    {
+     "who": "Claude Opus 5.6",
+     "text": "Some records the check rejects, for example one with a leftover placeholder entry, are still taken as up to date, so the reply does not mention them. No open pull request is in this state.",
+     "url": "https://github.com/TauCetiProject/TauCetiRoadmapWorker/pull/216#issuecomment-8272433034",
+     "blocking": false
+    }
+   ],
+   "depends_on": [],
+   "limits": "The full test suite was not run here; CI is green on this version. No repair by a real agent was run: the kinds came from a script. The hourly label job was not run with its own GitHub token. The tests here ran on the pull request as it stands, not merged with the current `main`, which has since gained two changes to one of the same files.",
+   "review_url": "https://github.com/TauCetiProject/TauCetiRoadmapWorker/pull/216#issuecomment-8272433034"
   },
   "TauCetiTools#540": {
    "id": "TauCetiTools#540",
