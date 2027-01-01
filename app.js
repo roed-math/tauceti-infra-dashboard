@@ -107,6 +107,7 @@
     tr.prs.forEach(function (p) {
       var e = evals.prs[p.id], turn = p.turn || {}, fresh = e && e.head === p.head, tags = e ? [WORTH[e.worth_it]] : [];
       if (((p.ci || {}).approval || []).length) tags.push(["", "Needs a maintainer’s approval for: " + p.ci.approval.join(", ")]);
+      if (p.decision === "REVIEW_REQUIRED") tags.push(["", "GitHub still requires a code owner’s approval"]);
       var b = blockers(p, fresh ? e : null, t);
       if (mine(p)) {
         var ok = others(turn.approved_by);
