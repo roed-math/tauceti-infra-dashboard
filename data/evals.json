@@ -1,5 +1,5 @@
 {
- "updated": "2027-01-01T20:23:08Z",
+ "updated": "2027-01-01T21:39:47Z",
  "prs": {
   "TauCeti#66401": {
    "id": "TauCeti#66401",
@@ -2018,76 +2018,53 @@
   },
   "TauCetiWorker#1476": {
    "id": "TauCetiWorker#1476",
-   "head": "67fce0685cbee6beaa9451359e725e64bc31823b",
-   "verdict": "changes",
+   "head": "bab63c2981b232a365ea351686d65d9547fe9f06",
+   "verdict": "pass",
    "by": "Claude Opus 5.6",
-   "what": "Changes what a worker's agent cites when it finds that its assigned section is already in the library. Instead of pull request numbers it names the commits that landed, and the worker checks in its local Git history that they are part of the library version it inspected. Pull request links become optional and are no longer checked.",
+   "what": "Changes what a worker's agent cites when it finds that its assigned section is already in the library. Instead of pull request numbers it names the commits that landed, and the worker checks in its local Git history that they are part of the library version it inspected. Pull request links become optional: they are kept in the credit's note, marked as unchecked.",
    "upsides": [
     "It removes a real source of confusion. GitHub and Forgejo number their pull requests separately, so one number can mean two unrelated changes. A commit SHA means the same on both.",
     "It no longer depends on how a merge was announced. Work that landed through the old merge queue was refused because its notice lacks today's marker, although the commit is in the library.",
-    "The check needs no API requests, and it held up in testing: wrong, abbreviated, unmerged, later and malformed values are all refused.",
+    "The check needs no API requests, and it held up in testing: abbreviated, unmerged, later and malformed values are all refused.",
     "Findings that cite commits must also name a declaration or Mathlib material, which was not required with pull requests.",
-    "The ledger format stays the same, so workers that have not been updated can read the new credits."
+    "The ledger format stays the same: a worker from before the change reads all the new credits."
    ],
    "downsides": [
     {
-     "text": "The unchecked links are stored in the ledger field that so far held only pull requests the worker had found landed. The auditor in TauCetiProgress reads just the number there, as a GitHub pull request. In a trial with the real history, a link to Forgejo pull request 13682 made it look up GitHub's 13682, an unrelated change. A link to an open pull request is now accepted as well.",
-     "weight": "serious",
-     "fix": "Keep these links out of that field and put them in the note, marked as not checked. This is a small change and needs nothing from other repositories."
-    },
-    {
-     "text": "The auditor does not read commits yet. From a pull request it lists the declarations that came with it; from a SHA in the note it lists nothing, so an audit of such a credit relies on the declarations the agent named.",
+     "text": "The auditor in TauCetiProgress does not read commits yet. For a pull request it lists the declarations that came with it; for a SHA in the note it lists nothing. Audits of the new credits therefore rest on the declarations the agent named, and on landed work that carries the section's marker, which the auditor finds by itself.",
      "weight": "moderate",
-     "fix": "Let the auditor in TauCetiProgress read the SHAs later, ideally from a field of their own that all workers accept before any worker writes it."
-    },
-    {
-     "text": "The checked SHAs are added at the end of free text written by the agent. The auditor cuts that text at 4,000 characters, so a long note loses them, and a reader cannot tell the worker's line from the agent's words.",
-     "weight": "minor",
-     "fix": "Put the worker's line first and say exactly what was checked."
+     "fix": "Let the auditor read the SHAs later, ideally from a field of their own that all workers accept before any worker writes it."
     },
     {
      "text": "Being part of the library's history does not show that a commit has anything to do with the section: even the repository's first commit passes. This is no weaker than before, because any landed pull request passed too, and another account still has to confirm the credit.",
      "weight": "minor",
-     "fix": "Word the recorded line so that nobody reads it as a check of the section."
+     "fix": "Say in the recorded line that only the history was checked."
+    },
+    {
+     "text": "The old way of checking pull requests stays in the code for findings that leave out the new field. The prompt asks every agent for that field, so this path will rarely run.",
+     "weight": "minor",
+     "fix": "Remove it once the logs show that it is not used."
     }
    ],
-   "worth_it": "yes, with changes",
-   "judgement": "Yes, once the links are stored elsewhere. Commits are the right thing to cite while the project runs on two forges, and checking them locally is simpler and more reliable than asking a forge about pull requests. As it stands, the number confusion moves from the worker to the auditor, where a valid credit could be judged against the wrong change. The fix is small. The other points can follow later.",
+   "worth_it": "yes",
+   "judgement": "Yes. Commits are the right thing to cite while the project runs on two forges, and checking them locally is simpler and more reliable than asking a forge about pull requests. The problem that blocked the first version is fixed: unchecked links no longer reach the field that the auditor reads as landed pull requests. What is left is small, and teaching the auditor to read commits can follow separately.",
    "open_issues": [
     {
      "who": "roed-math",
-     "text": "Unchecked links are recorded as landed pull requests. The auditor resolves a Forgejo number as a GitHub pull request, and a link to an unmerged pull request is accepted.",
-     "url": "https://github.com/TauCetiProject/TauCetiWorker/pull/1476#discussion_r5118715354",
-     "blocking": true
-    },
-    {
-     "who": "roed-math",
-     "text": "The checked SHAs come after the agent's note, where the auditor's length limit can cut them off, and look like the agent's own text. A note just under the 20,000-character limit fails with a misleading message.",
-     "url": "https://github.com/TauCetiProject/TauCetiWorker/pull/1476#discussion_r5118715358",
+     "text": "The note of a finding that leaves out the new field is recorded without a label, so agent text that imitates the worker's line would look checked. This is unlikely, because the prompt does not show that line.",
+     "url": "https://github.com/TauCetiProject/TauCetiWorker/pull/1476#discussion_r5119037509",
      "blocking": false
     },
     {
      "who": "roed-math",
-     "text": "One badly written optional link, such as a bare number, discards a finding whose commits and declarations are fine.",
-     "url": "https://github.com/TauCetiProject/TauCetiWorker/pull/1476#discussion_r5118715363",
-     "blocking": false
-    },
-    {
-     "who": "roed-math",
-     "text": "The test with the two historical commits replaces Git's answers, so it would pass for any SHA. Another test does cover the real check.",
-     "url": "https://github.com/TauCetiProject/TauCetiWorker/pull/1476#discussion_r5118715369",
-     "blocking": false
-    },
-    {
-     "who": "roed-math",
-     "text": "The description at the top of `credit_findings.py` still says that every named pull request must have landed.",
-     "url": "https://github.com/TauCetiProject/TauCetiWorker/pull/1476#pullrequestreview-6585851209",
+     "text": "One sentence in `docs/credits.md` still describes the earlier order of the note.",
+     "url": "https://github.com/TauCetiProject/TauCetiWorker/pull/1476#discussion_r5119037517",
      "blocking": false
     }
    ],
    "depends_on": [],
-   "limits": "The PR is still a draft. No authoring or audit round with a real model was run and nothing was written to the live ledger. The auditor's lookup of the pull request was run, not its later steps. It merges without conflicts with TauCetiWorker#1451 and TauCetiWorker#1452, and the related tests pass with all three together; the rest of the test suite was left to CI, where one job was still running.",
-   "review_url": "https://github.com/TauCetiProject/TauCetiWorker/pull/1476#pullrequestreview-6585851209"
+   "limits": "The PR is still marked as a draft. No authoring round with a real model and no complete audit round was run, and nothing was written to the live ledger. It merges without conflicts with TauCetiWorker#1451, TauCetiWorker#1452 and current `main`, and the related tests pass with all of them together; the rest of the test suite was taken from CI, which is green.",
+   "review_url": "https://github.com/TauCetiProject/TauCetiWorker/pull/1476#pullrequestreview-6586206883"
   },
   "TauCetiWorker#673": {
    "id": "TauCetiWorker#673",
