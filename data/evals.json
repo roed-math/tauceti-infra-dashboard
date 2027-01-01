@@ -1,6 +1,25 @@
 {
- "updated": "2027-01-01T02:49:16Z",
+ "updated": "2027-01-01T02:51:00Z",
  "prs": {
+  "TauCetiWorker#1466": {
+   "id": "TauCetiWorker#1466",
+   "head": "06da6f79a96f56603c69038e3dbfcfd7ea3900b6",
+   "verdict": "pass",
+   "by": "Claude Opus 5.6",
+   "what": "Fixes a timing problem in one test, `tests/worker_manager_discovery.py`, which checks that a command finds the worker manager already running for its configuration. The test now waits for the manager's first reply instead of sending a single ping as soon as the socket file exists. No production code changes.",
+   "upsides": [
+    "Removes a real source of random test failures: the manager creates its socket file slightly before it can answer, and the old test crashed if it asked in between. This was reproduced with injected delays, and once in 240 runs without any.",
+    "The check is as strict as before: a reply from the wrong manager still fails at once, and a manager that never answers still fails after 15 seconds.",
+    "Three lines, using the waiting helper the test already had."
+   ],
+   "downsides": [],
+   "worth_it": "yes",
+   "judgement": "Yes. It is a small, correct fix to a test that could fail at random on a busy machine, and it hides no failure the test was meant to catch. Commands that start or reuse the manager already retry in the same situation, so the problem was in the test and not in the worker.",
+   "open_issues": [],
+   "depends_on": [],
+   "limits": "Only this test was run, on Linux, not the full suite or macOS; the PR's own CI is green. This test was not the cause of any of 19 recent failed CI runs that were checked, so how often the problem occurred in practice is unknown.",
+   "review_url": "https://github.com/TauCetiProject/TauCetiWorker/pull/1466#pullrequestreview-6580708956"
+  },
   "TauCetiWorker#1472": {
    "id": "TauCetiWorker#1472",
    "head": "e1736eba90f9323633894a3cc8208a407c215167",
