@@ -1,5 +1,5 @@
 {
- "updated": "2027-01-01T03:35:02Z",
+ "updated": "2027-01-01T03:35:55Z",
  "prs": {
   "TauCetiWorker#1471": {
    "id": "TauCetiWorker#1471",
@@ -37,6 +37,54 @@
    "depends_on": [],
    "limits": "No real agent, GitHub or Forgejo round was run, and only Git 2.53.0 was used.",
    "review_url": "https://github.com/TauCetiProject/TauCetiWorker/pull/1471#pullrequestreview-6580732201"
+  },
+  "TauCetiWorker#1340": {
+   "id": "TauCetiWorker#1340",
+   "head": "46ecc2eed1a4529b807d06c4d58cda064ee4c8e6",
+   "verdict": "pass",
+   "by": "Claude Opus 5.6",
+   "what": "Before a round on a worker's own host, the worker copies the host's shared Mathlib build into its private Lake store (the folder where Lake looks for finished build outputs). Lake then finds every Mathlib module there and no longer copies Mathlib into the round's temporary layer. It concerns workers that use the shared Mathlib build, each time they meet a new Mathlib version.",
+   "upsides": [
+    "Saves about 6 GB of temporary disk space and writing per worker for each new Mathlib version, by the author's measurement on one host. Without it, Lake changes the permissions of each Mathlib file once, and that makes the system copy the whole file.",
+    "The effect is real with Lake itself. On a small test package with Lean 4.37.0 and 4.38.0-rc2 (the version Tau Ceti uses now), Lake touched all 21 outputs of the dependency without this change and none with it. The records written were the same as Lake's own, and rebuilding a changed module afterwards worked.",
+    "Both problems from the first review are fixed: removing an old Mathlib version can no longer break the current one, and a rebuild no longer tries to write into the read-only shared build.",
+    "If the copying fails, the round goes on and Lake behaves as before. Nothing happens on hosts without the shared build or with Lake's artifact cache off."
+   ],
+   "downsides": [
+    {
+     "text": "Each worker still keeps its own full copy of Mathlib, about 7 GB per version, as before. The first version of this change used links and would have saved that too, but links were unsafe. Copies of old versions stay until the store is cleared, normally after three days.",
+     "weight": "moderate",
+     "fix": "Where the file system supports it, make the copies share disk blocks with the original (reflinks). They would then cost almost nothing and stay independent."
+    },
+    {
+     "text": "The worker now writes Lake's internal store format itself (file names, record layout, version number). If a future Lake changes the format, the seeding could stop helping without anyone noticing, since the tests only imitate Lake.",
+     "weight": "minor",
+     "fix": "Add a small test that runs a real `lake build` on a tiny package, and log it when Lake still saves Mathlib files after seeding."
+    },
+    {
+     "text": "All Mathlib modules are copied before the round's own preparation starts (about 30 seconds on the author's host), including modules Tau Ceti does not use and in rounds that then stop for another reason.",
+     "weight": "minor",
+     "fix": ""
+    }
+   ],
+   "worth_it": "yes",
+   "judgement": "A good change. It removes a wasteful copy that the project's own documentation lists as a known problem, it is limited to one place, and it fails safely. The gain is smaller than the description suggests, because the permanent 7 GB per worker remains. The changes-requested review of 20 December still stands on GitHub, but both of its points are fixed at this head.",
+   "open_issues": [
+    {
+     "who": "Claude Opus 5.6",
+     "text": "The pull request's description still explains the first version: symbolic links, why they were chosen, and what happens when they dangle. The code now makes copies. It should be corrected so that the record is right.",
+     "url": "https://github.com/TauCetiProject/TauCetiWorker/pull/1340",
+     "blocking": false
+    },
+    {
+     "who": "Claude Opus 5.6",
+     "text": "One new test (`test_p2_lake_save_chmod_succeeds_while_the_pool_is_read_only`) fails instead of being skipped on a machine that has `bwrap` but does not allow user namespaces.",
+     "url": "https://github.com/TauCetiProject/TauCetiWorker/pull/1340",
+     "blocking": false
+    }
+   ],
+   "depends_on": [],
+   "limits": "Not tried with a real Mathlib build or in a live round; the disk savings and the 30 seconds are the author's figures, and the live measurement was made with an earlier, link-based version. The test that needs a read-only mount could not run in the test environment. The other seeding tests and the pruning tests pass on current main with this change merged; 26 of the 92 shared-Mathlib tests were skipped there. The macOS check on this commit did not run because no machine was available."
   },
   "TauCeti#66401": {
    "id": "TauCeti#66401",
@@ -606,53 +654,71 @@
    "depends_on": [],
    "limits": "The point about the cleanup timer comes from reading the code, not from an installed timer. No real cleanup was run on a full disk. The macOS check on this commit did not run because no machine was available."
   },
-  "TauCetiWorker#1340": {
-   "id": "TauCetiWorker#1340",
-   "head": "46ecc2eed1a4529b807d06c4d58cda064ee4c8e6",
-   "verdict": "pass",
+  "TauCetiWorker#1299": {
+   "id": "TauCetiWorker#1299",
+   "head": "50147deaeb7ba5a8e9cf9a985f43e9e8753c75fa",
+   "verdict": "changes",
    "by": "Claude Opus 5.6",
-   "what": "Before a round on a worker's own host, the worker copies the host's shared Mathlib build into its private Lake store (the folder where Lake looks for finished build outputs). Lake then finds every Mathlib module there and no longer copies Mathlib into the round's temporary layer. It concerns workers that use the shared Mathlib build, each time they meet a new Mathlib version.",
+   "what": "Adds `--agent pi`, so that someone running a worker can have it write and repair Tau Ceti pull requests with any model set up in their own Pi command-line agent, for example DeepSeek on a private endpoint. It is opt-in, runs only on the host (not in the Bubble sandbox), and does authoring and repair but not reviews.",
    "upsides": [
-    "Saves about 6 GB of temporary disk space and writing per worker for each new Mathlib version, by the author's measurement on one host. Without it, Lake changes the permissions of each Mathlib file once, and that makes the system copy the whole file.",
-    "The effect is real with Lake itself. On a small test package with Lean 4.37.0 and 4.38.0-rc2 (the version Tau Ceti uses now), Lake touched all 21 outputs of the dependency without this change and none with it. The records written were the same as Lake's own, and rebuilding a changed module afterwards worked.",
-    "Both problems from the first review are fixed: removing an old Mathlib version can no longer break the current one, and a rebuild no longer tries to write into the read-only shared build.",
-    "If the copying fails, the round goes on and Lake behaves as before. Nothing happens on hosts without the shared build or with Lake's artifact cache off."
+    "Opens the worker to contributors who have a model the built-in agents do not cover. Issue 1292, which this closes, came from someone who could not use DeepSeek because the existing route needs a personal wrapper script that is not publicly available.",
+    "Nobody else is affected: Pi has to be chosen by name with a provider, a model and a list of tasks, automatic selection never picks it, and the other agents' settings came out unchanged in the tests.",
+    "It works with the real program. Pi 1.12.0, run through the worker against a local test endpoint, received exactly the chosen model, thinking level and prompt, and errors were noticed even when Pi itself reported success.",
+    "Pull requests and commits name the model and thinking level used, in the format already used for the other agents."
    ],
    "downsides": [
     {
-     "text": "Each worker still keeps its own full copy of Mathlib, about 7 GB per version, as before. The first version of this change used links and would have saved that too, but links were unsafe. Copies of old versions stay until the store is cleared, normally after three days.",
+     "text": "When the model provider is down, or Pi is not configured for the worker, the failed round still counts as a repair attempt on the pull request. After three such rounds the worker closes the operator's own pull request, saying three repairs failed, although no model looked at it. The other agents do not count provider outages.",
+     "weight": "serious",
+     "fix": "Give the attempt back when Pi did no work, as is done for the other agents, and treat a Pi that cannot start like a missing program."
+    },
+    {
+     "text": "A worker normally runs with its own home directory, so Pi finds its settings only if the operator first exports `PI_CODING_AGENT_DIR`. The other agents' logins are copied automatically. Forgetting the export leads straight to the problem above.",
      "weight": "moderate",
-     "fix": "Where the file system supports it, make the copies share disk blocks with the original (reflinks). They would then cost almost nothing and stay independent."
+     "fix": "Use the operator's `~/.pi/agent` when the variable is not set, or refuse to start with a clear message."
     },
     {
-     "text": "The worker now writes Lake's internal store format itself (file names, record layout, version number). If a future Lake changes the format, the seeding could stop helping without anyone noticing, since the tests only imitate Lake.",
-     "weight": "minor",
-     "fix": "Add a small test that runs a real `lake build` on a tiny package, and log it when Lake still saves Mathlib files after seeding."
+     "text": "The project now follows another outside program that changes quickly. The worker interprets Pi's event stream (about 230 lines of code), and the tests use a stand-in for Pi, so a change in Pi would not show up in CI.",
+     "weight": "moderate",
+     "fix": "State and check a minimum Pi version, and try a real Pi against a local test endpoint now and then."
     },
     {
-     "text": "All Mathlib modules are copied before the round's own preparation starts (about 30 seconds on the author's host), including modules Tau Ceti does not use and in rounds that then stop for another reason.",
+     "text": "There is no spending limit or cost record for these runs, and any model can be used, including weak ones whose pull requests then take review capacity. Kiro, Grok and the OpenRouter agents are also run without pacing.",
      "weight": "minor",
-     "fix": ""
+     "fix": "Leave it opt-in, and watch the results of the first pull requests marked `Pi (...)`."
     }
    ],
-   "worth_it": "yes",
-   "judgement": "A good change. It removes a wasteful copy that the project's own documentation lists as a known problem, it is limited to one place, and it fails safely. The gain is smaller than the description suggests, because the permanent 7 GB per worker remains. The changes-requested review of 20 December still stands on GitHub, but both of its points are fixed at this head.",
+   "worth_it": "yes, with changes",
+   "judgement": "A good idea: it answers a real request, lets more people contribute with the models they have, and stays out of the way of everyone else. The code is careful and worked with the real program. The one thing that should not go in as it is, is that a short provider outage or a forgotten setting can close good pull requests. Once that is fixed, the remaining cost is keeping up with Pi's changes, which is acceptable for an optional agent.",
    "open_issues": [
     {
-     "who": "Claude Opus 5.6",
-     "text": "The pull request's description still explains the first version: symbolic links, why they were chosen, and what happens when they dangle. The code now makes copies. It should be corrected so that the record is right.",
-     "url": "https://github.com/TauCetiProject/TauCetiWorker/pull/1340",
+     "who": "roed-math",
+     "text": "Provider outages and Pi startup failures use up a pull request's repair attempts; after three, the worker closes the operator's own pull request. Reproduced with real Pi for four causes: error 503, unreachable endpoint, unknown provider, missing key.",
+     "url": "https://github.com/TauCetiProject/TauCetiWorker/pull/1299#pullrequestreview-6580880107",
+     "blocking": true
+    },
+    {
+     "who": "roed-math",
+     "text": "When Pi cannot start, the reported reason is a hint about Node.js, or the path of a documentation page, instead of Pi's actual error.",
+     "url": "https://github.com/TauCetiProject/TauCetiWorker/pull/1299#pullrequestreview-6580880107",
      "blocking": false
     },
     {
-     "who": "Claude Opus 5.6",
-     "text": "One new test (`test_p2_lake_save_chmod_succeeds_while_the_pool_is_read_only`) fails instead of being skipped on a machine that has `bwrap` but does not allow user namespaces.",
-     "url": "https://github.com/TauCetiProject/TauCetiWorker/pull/1340",
+     "who": "roed-math",
+     "text": "Pi versions before 0.84.3 (August 2026) reject the command line for ordinary prompts, and the documentation gives no minimum version.",
+     "url": "https://github.com/TauCetiProject/TauCetiWorker/pull/1299#pullrequestreview-6580880107",
+     "blocking": false
+    },
+    {
+     "who": "roed-math",
+     "text": "An answer cut off at the model's output limit counts as a successful round, and the log does not say that it was cut off.",
+     "url": "https://github.com/TauCetiProject/TauCetiWorker/pull/1299#pullrequestreview-6580880107",
      "blocking": false
     }
    ],
    "depends_on": [],
-   "limits": "Not tried with a real Mathlib build or in a live round; the disk savings and the 30 seconds are the author's figures, and the live measurement was made with an earlier, link-based version. The test that needs a read-only mount could not run in the test environment. The other seeding tests and the pruning tests pass on current main with this change merged; 26 of the 92 shared-Mathlib tests were skipped there. The macOS check on this commit did not run because no machine was available."
+   "limits": "Tried with Pi 1.12.0 and 0.73.1 against a local test endpoint only: no paid provider, no real round on GitHub, no macOS. The macOS check on this commit did not run because no machine was available. Fourteen modules of the full test suite fail in the test environment, and the same modules fail there without this change.",
+   "review_url": "https://github.com/TauCetiProject/TauCetiWorker/pull/1299#pullrequestreview-6580880107"
   },
   "TauCetiWorker#1427": {
    "id": "TauCetiWorker#1427",
