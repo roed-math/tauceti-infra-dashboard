@@ -1,5 +1,5 @@
 {
- "updated": "2027-01-01T03:56:03Z",
+ "updated": "2027-01-01T03:58:57Z",
  "prs": {
   "TauCeti#66401": {
    "id": "TauCeti#66401",
@@ -785,6 +785,31 @@
    "depends_on": [],
    "limits": "Not checked: a `verify` of the full library with a real build, a real worker round, and the author's run counts. The real Lean runs used a three-module library.",
    "review_url": "https://github.com/TauCetiProject/TauCetiTools/pull/548#pullrequestreview-6580810941"
+  },
+  "TauCetiTools#549": {
+   "id": "TauCetiTools#549",
+   "head": "5017c05e9311678c458ee74cb642f4589e5dbe6e",
+   "verdict": "pass",
+   "by": "Claude Opus 5.6",
+   "what": "Fixes the one failing test that has kept the `package` check red on `main` since `TauCetiTools#527` merged. Only the test changes: the list of files it expects in a temporary folder gains `changed-paths.txt`, which that PR started to write there.",
+   "upsides": [
+    "Makes the `package` check green again. It passes in full on this PR, including four later steps that were skipped while this test failed.",
+    "Unblocks the other open Tools PRs. This test is the only `package` failure on `TauCetiTools#547` and `TauCetiTools#548`. `TauCetiTools#540` and `TauCetiTools#542` show green from earlier runs, but without this fix a new run on current `main` would fail. Merged with this fix, all four ran without a new failure.",
+    "The test keeps its purpose: it still fails if an archive is left behind, if the new file is missing, or if the temporary folder is not removed."
+   ],
+   "downsides": [
+    {
+     "text": "The test still compares the folder's complete contents, so the next PR that adds a file there will break it again.",
+     "weight": "minor",
+     "fix": "Not needed now. The test could check only that no archive is left and that the expected files are present."
+    }
+   ],
+   "worth_it": "yes",
+   "judgement": "Yes, and it is worth merging first. It is a correct two-line change to a test, with no effect on any tool, and while it is missing every new run on the other Tools PRs shows a red `package` check. After merging, update the red PRs from `main`: re-running their old jobs would use the old merge commit and stay red.",
+   "open_issues": [],
+   "depends_on": [],
+   "limits": "The two older PRs that conflict with `main` (`TauCetiTools#447` and `TauCetiTools#54`) were not tested with it.",
+   "review_url": "https://github.com/TauCetiProject/TauCetiTools/pull/549#pullrequestreview-6580965206"
   },
   "TauCetiWebsite#87": {
    "id": "TauCetiWebsite#87",
