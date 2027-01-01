@@ -1,5 +1,5 @@
 {
- "updated": "2027-01-01T03:21:36Z",
+ "updated": "2027-01-01T03:23:36Z",
  "prs": {
   "TauCetiWorker#1471": {
    "id": "TauCetiWorker#1471",
@@ -693,6 +693,49 @@
    "depends_on": [],
    "limits": "No real review engine or model was run, and the full test suite was not run on a merge with current `main` (the changed test module and five related ones were). The live comparison is a single snapshot.",
    "review_url": "https://github.com/TauCetiProject/TauCetiWorker/pull/1469#pullrequestreview-6580755219"
+  },
+  "TauCetiWorker#1470": {
+   "id": "TauCetiWorker#1470",
+   "head": "11aaab05a799ed1152bb7466af199877821a27ef",
+   "verdict": "pass",
+   "by": "Claude Opus 5.6",
+   "what": "Moves the version of TauCetiProgress that workers run, for roadmap progress reports and section audits, from `e6bb4e9` to `d798495`. The roadmap repository's gates, which check and merge those reports and assessments, already run `d798495`.",
+   "upsides": [
+    "Reports and assessments are written and checked by the same version again. They have differed since TauCetiRoadmap#10529 merged on 31 December.",
+    "Workers can find the labelled pull requests of the 78 roadmaps whose names are too long for a GitHub label. 405 closed pull requests carry those shortened labels today, and the old version finds none of them. By a count of commit titles, about 360 of them landed and are in no progress report.",
+    "Audits can read fingerprint rule 2, the new way of identifying a section's text, before the roadmap lists switch to it in TauCetiRoadmap#10324. Lists on rule 1 are read as before.",
+    "The same line is in TauCetiWorker#1452, which is much larger and has changes requested. Merging this one first means the version does not wait for that review, and the two merge without a conflict."
+   ],
+   "downsides": [
+    {
+     "text": "The audit instructions become more permissive: a requirement of a section now also counts as met when it follows from listed declarations by a short argument that the auditor writes out. No program checks that argument, so a wrong one could mark a section complete. This was approved in TauCetiProgress#85, but workers start using it with this change.",
+     "weight": "moderate",
+     "fix": "For the first week or two, read the published reasons of assessments that rely on such an argument."
+    },
+    {
+     "text": "The long-named roadmaps get extra progress reports while their missed pull requests are caught up, and each report costs a model run. One report carries at most 20 older pull requests, so this is a limited, one-time cost.",
+     "weight": "minor",
+     "fix": ""
+    },
+    {
+     "text": "Workers on one host share a file of labelled pull requests. While some of them still run the old version, they empty the long-named entries again, which can delay the catch-up by a day or more. It does not produce a wrong report.",
+     "weight": "minor",
+     "fix": "Update all workers on a host together."
+    }
+   ],
+   "worth_it": "yes",
+   "judgement": "Yes. The change is one line, it restores the rule that the writer and the gates run one version, and it makes the work on 78 roadmaps visible to progress reports. The looser audit instruction is the only part with a lasting effect, and it was reviewed and approved separately. The red `test (portable)` check is a timing problem in an unrelated test, `forge_lease_backoff.py`, which fails the same way with the old version. Re-run that job, or merge TauCetiWorker#1465 first, which fixes the test.",
+   "open_issues": [
+    {
+     "who": "roed-math",
+     "text": "The comment above the pin says to update it together with two workflow files in TauCetiRoadmap, but four files now carry the version. Following the comment next time would leave two gates behind. The comment was out of date before this change.",
+     "url": "https://github.com/TauCetiProject/TauCetiWorker/pull/1470",
+     "blocking": false
+    }
+   ],
+   "depends_on": [],
+   "limits": "No live planning, report or audit round was run, and no model was run on the changed audit instructions. The worker's full test suite was not run; ten progress, audit and lease test files were. Of the large TauCetiTools update that comes with this version, only the parts TauCetiProgress uses were read.",
+   "review_url": "https://github.com/TauCetiProject/TauCetiWorker/pull/1470#issuecomment-8272018860"
   },
   "TauCetiWorker#1472": {
    "id": "TauCetiWorker#1472",
