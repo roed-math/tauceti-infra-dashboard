@@ -1,5 +1,5 @@
 {
- "updated": "2027-01-01T03:15:35Z",
+ "updated": "2027-01-01T03:17:43Z",
  "prs": {
   "TauCeti#66401": {
    "id": "TauCeti#66401",
@@ -175,6 +175,60 @@
    "depends_on": [],
    "limits": "The author's 34 of 863 measurement was not reproduced. PostgreSQL tests were checked from the CI log, not run separately. The survey growth is a calculated upper limit from today's public data. Merging alone changes nothing: the service has to be deployed, and I found no workflow in the repository that does that.",
    "review_url": "https://github.com/TauCetiProject/TauCetiTools/pull/547#pullrequestreview-6580747425"
+  },
+  "TauCetiTools#548": {
+   "id": "TauCetiTools#548",
+   "head": "badb99eeb1198144837bcc7c726944c425059cbc",
+   "verdict": "pass",
+   "by": "Claude Opus 5.6",
+   "what": "`verify` is the full local check that workers run before every push. It now runs the source style check (line length, headers, docstring markup) and the dot-notation check (declarations placed in the wrong namespace) before the whole-library build instead of after it.",
+   "upsides": [
+    "A line over 100 characters is reported within seconds or minutes, not after the build and the audits. The author counted 155 such failures among 807 worker runs that got through the build; a `verify` run took 12.6 minutes at the median.",
+    "Runs that pass do the same work as before. Every check receives the same module lists, compared across 320 combinations of phase, change and options.",
+    "The change is small: 13 lines added and 11 removed in one script, plus two tests that fail on the old code. No change is needed in the Worker or in TauCeti."
+   ],
+   "downsides": [
+    {
+     "text": "The dot-notation check can be slow. When a change adds or removes a type that Tau Ceti owns, it scans the whole library: about 130 seconds on a 32-core machine here, and 22 minutes on the 4-core machine in issue 539. That scan now comes before every build. A run whose build fails pays for it each time, and so does each rerun after the one-hour command limit. About 15% of recent library commits (29 of 199) would trigger it.",
+     "weight": "moderate",
+     "fix": "Merge `TauCetiTools#540` first: it keeps the check limited to changed files when a change only adds types, which covers nearly all of those commits. Otherwise move only the style check before the build."
+    },
+    {
+     "text": "In a checkout where Mathlib was never fetched or built, `verify` now stops at the style check with an error about a missing file, where it used to start building Mathlib. Workers always have Mathlib prepared.",
+     "weight": "minor",
+     "fix": ""
+    },
+    {
+     "text": "The Worker's prompt `local-verification.md` still describes the old order of the checks.",
+     "weight": "minor",
+     "fix": "Update that sentence in TauCetiWorker after this merges."
+    }
+   ],
+   "worth_it": "yes",
+   "judgement": "Yes. About a fifth of the runs the author counted failed on something that can be found without a build, and the fix is a small reordering that changes no result. The cost falls on changes that add types, when their build then fails or hits the time limit. That is a smaller group, and `TauCetiTools#540`, which is already approved with green checks, removes most of it. The best order is `TauCetiTools#540` first, then this.",
+   "open_issues": [
+    {
+     "who": "roed-math",
+     "text": "The whole-library dot-notation scan now runs before every build when a change adds or removes owned types.",
+     "url": "https://github.com/TauCetiProject/TauCetiTools/pull/548#discussion_r5114414519",
+     "blocking": false
+    },
+    {
+     "who": "roed-math",
+     "text": "The new test does not check which module list the dot-notation check receives.",
+     "url": "https://github.com/TauCetiProject/TauCetiTools/pull/548#discussion_r5114414526",
+     "blocking": false
+    },
+    {
+     "who": "CI",
+     "text": "The `package` check is red because of `main`, not this PR. One test has failed there since `TauCetiTools#527` merged, because it compares a directory's exact contents and that PR added a file to it. The fix is one line in `tests/test_local_checks.py`, and none of the open Tools PRs contains it.",
+     "url": "https://github.com/TauCetiProject/TauCetiTools/actions/runs/52888773497",
+     "blocking": false
+    }
+   ],
+   "depends_on": [],
+   "limits": "Not checked: a `verify` of the full library with a real build, a real worker round, and the author's run counts. The real Lean runs used a three-module library.",
+   "review_url": "https://github.com/TauCetiProject/TauCetiTools/pull/548#pullrequestreview-6580810941"
   },
   "TauCetiWorker#1459": {
    "id": "TauCetiWorker#1459",
