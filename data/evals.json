@@ -1,5 +1,5 @@
 {
- "updated": "2027-01-01T17:52:18Z",
+ "updated": "2027-01-01T18:16:06Z",
  "prs": {
   "TauCeti#66401": {
    "id": "TauCeti#66401",
@@ -923,6 +923,83 @@
    ],
    "depends_on": [],
    "limits": "The point about the cleanup timer comes from reading the code, not from an installed timer. No real cleanup was run on a full disk. The macOS check on this commit did not run because no machine was available."
+  },
+  "TauCetiWorker#1236": {
+   "id": "TauCetiWorker#1236",
+   "head": "b219cc305e8bd011c3102fe13a5cf698022dbade",
+   "verdict": "changes",
+   "by": "Claude Opus 5.6",
+   "what": "A worker pinned to one roadmap area (or to an umbrella, a named set of areas) sometimes opens a prerequisite PR in another area and marks it with a line `Consumer roadmap: X`. With this change, workers pinned to `X` also fix and rebase such PRs, and count them toward the limit on their own open PRs (`--max-open-prs`).",
+   "upsides": [
+    "Prerequisite PRs are no longer forgotten: today a worker pinned to `X` opens one, then never looks at it again unless someone names it with `--pr`. 54 of the 3,030 open TauCeti PRs carry such a line.",
+    "The open-PR limit of a pinned worker becomes honest: it can no longer go past its limit by opening its PRs in supplier areas.",
+    "Labels, progress credit and reviews keep following the primary roadmap, and workers that are not pinned behave as before.",
+    "The information comes with the survey request a worker already makes, so once the service supports it there is no extra request."
+   ],
+   "downsides": [
+    {
+     "text": "The worker needs a version of the shared survey service (the server that gives workers a compact list of open PRs) that is not deployed. The deployed one refuses the new request. Workers then still choose the right work, but every round of a pinned worker reads the full PR list (about 22.5 MB today) and more than a hundred comment histories, where it now makes one request of about 0.3 MB. The same would happen again if the service were ever rolled back.",
+     "weight": "serious",
+     "fix": "Deploy the service first and check that it answers the new query. A cheaper reaction to the refusal in the worker would also cover a later rollback."
+    },
+    {
+     "text": "A prerequisite PR whose build has failed counts toward the pinned worker's limit, but that worker is not allowed to repair it. With a low limit, a few such PRs stop its authoring until a worker with another scope repairs them. The default limit is 32, and 3 of the 54 PRs above have a failed build now, so this should be uncommon.",
+     "weight": "moderate",
+     "fix": "Let the pinned worker repair failed builds of these PRs too, a one-word change."
+    },
+    {
+     "text": "Leaving an area out of an umbrella with `--roadmap-skip` no longer leaves all of its PRs to other workers: those that name a remaining area as consumer are still fixed, rebased and counted. The umbrella documentation says otherwise.",
+     "weight": "minor",
+     "fix": "Exclude PRs whose primary area is skipped, or update `docs/umbrellas.md`."
+    },
+    {
+     "text": "The rule for finding the line in a PR description, including which Markdown code blocks to ignore, now exists in the worker, in the survey service and in the script that sets roadmap labels. The first two agree; the label script still uses an older, simpler rule for nested code blocks. Nothing keeps them in step.",
+     "weight": "minor",
+     "fix": "Move the worker's parser to TauCetiTools beside the related survey functions, and test every copy on the same examples."
+    }
+   ],
+   "worth_it": "yes, with changes",
+   "judgement": "The idea is good: it closes a real gap for pinned workers, follows the issue closely, and leaves everyone else alone. The code does what it says, and the points from the last review are fixed. It must not be merged before the survey service is deployed, because an install from `main` would then make every pinned worker's round much more expensive. After that deployment the remaining downsides are acceptable; letting the pinned worker repair failed builds as well would be worth doing in the same PR.",
+   "open_issues": [
+    {
+     "who": "roed-math",
+     "text": "The deployed survey service answers the new query with HTTP 400, so pinned workers would lose the compact survey. `CBirkbeck` had asked for the deployment to be confirmed; it has not happened.",
+     "url": "https://github.com/TauCetiProject/TauCetiWorker/pull/1236#pullrequestreview-6585208214",
+     "blocking": true
+    },
+    {
+     "who": "roed-math",
+     "text": "A prerequisite PR with a failed build counts toward the limit of a pinned worker that may not repair it.",
+     "url": "https://github.com/TauCetiProject/TauCetiWorker/pull/1236#pullrequestreview-6585208214",
+     "blocking": false
+    },
+    {
+     "who": "roed-math",
+     "text": "`--roadmap-skip` with an umbrella no longer keeps all PRs of the skipped area out of maintenance, against `docs/umbrellas.md`.",
+     "url": "https://github.com/TauCetiProject/TauCetiWorker/pull/1236#pullrequestreview-6585208214",
+     "blocking": false
+    },
+    {
+     "who": "roed-math",
+     "text": "The tests do not notice when reviews, build repairs, umbrellas or the Forgejo survey use the wrong scope.",
+     "url": "https://github.com/TauCetiProject/TauCetiWorker/pull/1236#pullrequestreview-6585208214",
+     "blocking": false
+    },
+    {
+     "who": "roed-math",
+     "text": "The dashboard shows too low an open-PR count for up to 90 seconds after its roadmap dial is turned from automatic to one area.",
+     "url": "https://github.com/TauCetiProject/TauCetiWorker/pull/1236#pullrequestreview-6585208214",
+     "blocking": false
+    }
+   ],
+   "depends_on": [
+    {
+     "ref": "TauCetiTools#467",
+     "why": "Merged on 20 December, but the running survey service does not have it: on 1 January it refused the new query. The service must be deployed from TauCetiTools `main` first. Its answers also lack a field added by `TauCetiTools#433`, so that deployment would bring other merged changes with it."
+    }
+   ],
+   "limits": "No live worker round was run, and no survey against a real service that supports the new query; a local stand-in following the TauCetiTools code was used. The service's own tests were not run. One CI job (`macos-live-use`) was cancelled before it started and needs a rerun; all others pass. The branch also merges cleanly with `TauCetiWorker#1474` (several areas in `--roadmap-only`), and the related tests pass on that merge.",
+   "review_url": "https://github.com/TauCetiProject/TauCetiWorker/pull/1236#pullrequestreview-6585208214"
   },
   "TauCetiWorker#1299": {
    "id": "TauCetiWorker#1299",
