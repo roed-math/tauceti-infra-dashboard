@@ -1,5 +1,5 @@
 {
- "updated": "2027-01-01T13:43:42Z",
+ "updated": "2027-01-01T14:26:02Z",
  "prs": {
   "TauCeti#66401": {
    "id": "TauCeti#66401",
@@ -1910,7 +1910,7 @@
   },
   "TauCetiWorker#1474": {
    "id": "TauCetiWorker#1474",
-   "head": "e3a23c1a9acc9fda2823237e30e230bb7e91d42b",
+   "head": "2f27c8d95779d8f3c5e0a7d5f27e5ec725f2df5e",
    "verdict": "pass",
    "by": "Claude Opus 5.6",
    "what": "`--roadmap-only` (also `TAUCETI_ROADMAP_ONLY` and `roadmap_only` in `workers.toml`) accepts several roadmap areas separated by commas, where it took one area or a named umbrella (a set of areas defined by a file in the roadmap repository). Each round authors in one of the listed areas, drawn at random, and maintains pull requests in all of them.",
@@ -1922,9 +1922,9 @@
    ],
    "downsides": [
     {
-     "text": "`--roadmap-skip` acts differently on one area and on two. `--roadmap-only A` works in `A` even when `A` is skipped; `--roadmap-only A,B` silently drops `A`. The flag help, README and reference still say that `--roadmap-only` wins.",
+     "text": "`--roadmap-skip` acts differently on one area and on two. `--roadmap-only A` works in `A` even when `A` is skipped; `--roadmap-only A,B` drops `A`, and only a log line in each round shows it. The flag help and the documentation now say so.",
      "weight": "minor",
-     "fix": "State the rule for lists in those places. A startup warning when a listed area is skipped would help more."
+     "fix": "A warning at startup when a listed area is also skipped."
     },
     {
      "text": "The draw does not know which areas have work left. Once a listed area is exhausted, its share of the rounds still starts an agent that opens no PR. Named umbrellas have the same limit.",
@@ -1938,24 +1938,11 @@
     }
    ],
    "worth_it": "yes",
-   "judgement": "A good idea. It meets a plain need, a single area running out of work, with little new code and no second mechanism to maintain. The downsides are small, apply only to those who use a list, and mostly come from umbrellas as they already are. The one worth fixing is the documentation of `--roadmap-skip`, and it need not hold the merge.",
-   "open_issues": [
-    {
-     "who": "roed-math",
-     "text": "The flag help, README, reference and workers page do not say that a list loses the areas in `--roadmap-skip`.",
-     "url": "https://github.com/TauCetiProject/TauCetiWorker/pull/1474#pullrequestreview-6580842201",
-     "blocking": false
-    },
-    {
-     "who": "roed-math",
-     "text": "`docs/umbrellas.md` says that an unreadable area list leaves the name in use; with a list, a round that may author ends without doing any work.",
-     "url": "https://github.com/TauCetiProject/TauCetiWorker/pull/1474#pullrequestreview-6580842201",
-     "blocking": false
-    }
-   ],
+   "judgement": "A good idea. It meets a plain need, a single area running out of work, with little new code and no second mechanism to maintain. The downsides are small, apply only to those who use a list, and mostly come from umbrellas as they already are. The documentation points from the first review are fixed, so nothing in the change stands in the way of merging once CI has run.",
+   "open_issues": [],
    "depends_on": [],
-   "limits": "CI has not run: the PR comes from a fork and the workflow awaits a maintainer's approval (it changes no workflow file or script). Locally the umbrella tests, `ruff` and the documentation tests pass; in the larger portable test group 281 modules pass and 10 fail, and the same 10 fail on the base commit. No live round, sandboxed (Bubble) round or round on both GitHub and Forgejo was run.",
-   "review_url": "https://github.com/TauCetiProject/TauCetiWorker/pull/1474#pullrequestreview-6580842201"
+   "limits": "CI has never run on this PR: it comes from a fork and the workflow awaits a maintainer's approval (the PR changes no workflow file or script). Locally, the branch merged with `main` at `6831905e` passes the umbrella tests, 17 related test modules, the documentation tests and `ruff`. The full portable test group was run only on the previous head, where 281 modules passed and 10 failed, the same 10 as on its base commit. No live round, sandboxed (Bubble) round or round on both GitHub and Forgejo was run.",
+   "review_url": "https://github.com/TauCetiProject/TauCetiWorker/pull/1474#pullrequestreview-6583932428"
   },
   "TauCetiWorker#673": {
    "id": "TauCetiWorker#673",
