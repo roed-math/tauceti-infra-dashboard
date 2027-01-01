@@ -1,5 +1,5 @@
 {
- "updated": "2027-01-01T03:25:22Z",
+ "updated": "2027-01-01T03:25:41Z",
  "prs": {
   "TauCetiWorker#1471": {
    "id": "TauCetiWorker#1471",
@@ -835,6 +835,55 @@
    "depends_on": [],
    "limits": "Not tested against a real Forgejo or its front proxy; HTTP answers came from a local test server with Git 2.53. Some related test suites could not run locally and rely on the project's CI, which passes.",
    "review_url": "https://github.com/TauCetiProject/TauCetiWorker/pull/1473#pullrequestreview-6580779089"
+  },
+  "TauCetiWorker#1474": {
+   "id": "TauCetiWorker#1474",
+   "head": "e3a23c1a9acc9fda2823237e30e230bb7e91d42b",
+   "verdict": "pass",
+   "by": "Claude Opus 5.6",
+   "what": "`--roadmap-only` (also `TAUCETI_ROADMAP_ONLY` and `roadmap_only` in `workers.toml`) accepts several roadmap areas separated by commas, where it took one area or a named umbrella (a set of areas defined by a file in the roadmap repository). Each round authors in one of the listed areas, drawn at random, and maintains pull requests in all of them.",
+   "upsides": [
+    "An operator can work on a personal set of areas without opening a pull request to the roadmap repository to define an umbrella, and without running one worker per area.",
+    "It is small: about 30 lines of new code. A list is turned into an umbrella with equal weights, so the draw, maintenance, open-PR limit, target lists and displays are the code umbrellas already use.",
+    "Every entry is checked at startup and before each round. A misspelling stops the worker with a suggestion, so a list cannot bypass `--max-open-prs` the way a misspelled single area once did.",
+    "Workers that use a single area, a named umbrella or no setting behave as before."
+   ],
+   "downsides": [
+    {
+     "text": "`--roadmap-skip` acts differently on one area and on two. `--roadmap-only A` works in `A` even when `A` is skipped; `--roadmap-only A,B` silently drops `A`. The flag help, README and reference still say that `--roadmap-only` wins.",
+     "weight": "minor",
+     "fix": "State the rule for lists in those places. A startup warning when a listed area is skipped would help more."
+    },
+    {
+     "text": "The draw does not know which areas have work left. Once a listed area is exhausted, its share of the rounds still starts an agent that opens no PR. Named umbrellas have the same limit.",
+     "weight": "minor",
+     "fix": "The operator removes the area from the list. `TauCetiWorker#1237` would make a round that opened no PR back off; a later change could draw such an area less often."
+    },
+    {
+     "text": "If one listed area is renamed or removed in the roadmap repository, every round of that worker stops, maintenance included, until the list is edited. A named umbrella skips such a member and carries on.",
+     "weight": "minor",
+     "fix": "Acceptable as it is, since the error names the entry. Alternatively, refuse only at startup and skip the entry with a warning in later rounds."
+    }
+   ],
+   "worth_it": "yes",
+   "judgement": "A good idea. It meets a plain need, a single area running out of work, with little new code and no second mechanism to maintain. The downsides are small, apply only to those who use a list, and mostly come from umbrellas as they already are. The one worth fixing is the documentation of `--roadmap-skip`, and it need not hold the merge.",
+   "open_issues": [
+    {
+     "who": "roed-math",
+     "text": "The flag help, README, reference and workers page do not say that a list loses the areas in `--roadmap-skip`.",
+     "url": "https://github.com/TauCetiProject/TauCetiWorker/pull/1474#pullrequestreview-6580842201",
+     "blocking": false
+    },
+    {
+     "who": "roed-math",
+     "text": "`docs/umbrellas.md` says that an unreadable area list leaves the name in use; with a list, a round that may author ends without doing any work.",
+     "url": "https://github.com/TauCetiProject/TauCetiWorker/pull/1474#pullrequestreview-6580842201",
+     "blocking": false
+    }
+   ],
+   "depends_on": [],
+   "limits": "CI has not run: the PR comes from a fork and the workflow awaits a maintainer's approval (it changes no workflow file or script). Locally the umbrella tests, `ruff` and the documentation tests pass; in the larger portable test group 281 modules pass and 10 fail, and the same 10 fail on the base commit. No live round, sandboxed (Bubble) round or round on both GitHub and Forgejo was run.",
+   "review_url": "https://github.com/TauCetiProject/TauCetiWorker/pull/1474#pullrequestreview-6580842201"
   },
   "TauCetiWorker#673": {
    "id": "TauCetiWorker#673",
