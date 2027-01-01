@@ -1,5 +1,5 @@
 {
- "updated": "2027-01-01T23:03:58Z",
+ "updated": "2027-01-01T23:13:37Z",
  "prs": {
   "TauCeti#66401": {
    "id": "TauCeti#66401",
@@ -87,6 +87,37 @@
    "depends_on": [],
    "limits": "Not checked: a real upload and download of the hints on GitHub, real event delivery, a repair carried out by a worker, and the timing and replay figures in the description. The build for this head was still queued and there was no AI scoreboard for it yet.",
    "review_url": "https://github.com/TauCetiProject/TauCeti/pull/74076#pullrequestreview-6583378874"
+  },
+  "TauCeti#78499": {
+   "id": "TauCeti#78499",
+   "head": "fd516d8484129ca8ff57b634c0421bd71d6a28f4",
+   "verdict": "pass",
+   "by": "Claude Opus 5.6",
+   "what": "`AGENTS.md`, the instructions for AI agents working in `TauCeti`, now says that lines may be at most 100 characters long. CI already rejects longer lines; no check changes.",
+   "upsides": [
+    "An agent that reads only `AGENTS.md` learns the rule before CI fails. Until now the limit was written only in the guide to Verso docstrings (`docs/verso-docstrings.md`).",
+    "The problem is real: the first CI run of `TauCeti#76624` got through the build, the audit and the environment lint, and then failed only because one line had 115 characters."
+   ],
+   "downsides": [
+    {
+     "text": "The text says the limit belongs to Mathlib's linters. In fact the project turns Mathlib's check off and uses its own script, `long_lines.py` in TauCetiTools. So `lake build` does not report a long line; only `lake lint` and CI do, and `AGENTS.md` does not say so.",
+     "weight": "minor",
+     "fix": "Take the wording suggested in the review. It names `lake lint` and the exemptions: imports, lines with a URL, and docstring lines that cannot be wrapped."
+    }
+   ],
+   "worth_it": "yes",
+   "judgement": "Yes. It is a cheap, correct reminder that can save a CI round. The benefit is small, because agents run through TauCetiWorker are already told to run the local checks, which include this one; it mostly helps people who use their own agents. The suggested wording would help them more, since it tells them how to check before pushing, but the change is fine without it.",
+   "open_issues": [
+    {
+     "who": "roed-math",
+     "text": "Wording: the limit is attributed to the Mathlib linters, and a comma is missing between \"style\" and \"file length\". A replacement text is suggested in the review.",
+     "url": "https://github.com/TauCetiProject/TauCeti/pull/78499#pullrequestreview-6586641610",
+     "blocking": false
+    }
+   ],
+   "depends_on": [],
+   "limits": "CI for this pull request had not finished. How often pull requests fail on line length was not measured.",
+   "review_url": "https://github.com/TauCetiProject/TauCeti/pull/78499#pullrequestreview-6586641610"
   },
   "TauCetiCI#110": {
    "id": "TauCetiCI#110",
