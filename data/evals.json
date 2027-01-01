@@ -1,5 +1,5 @@
 {
- "updated": "2027-01-01T02:59:25Z",
+ "updated": "2027-01-01T03:01:24Z",
  "prs": {
   "TauCetiWorker#1464": {
    "id": "TauCetiWorker#1464",
@@ -181,6 +181,39 @@
    "depends_on": [],
    "limits": "Tested with a stand-in for the Codex program and, for the token question, the real program against a local stand-in for the login server. Not tested: a real ChatGPT login, logins kept in the system keyring, macOS, and a complete TauCetiWorker round.",
    "review_url": "https://github.com/TauCetiProject/TauCetiReview/pull/302#pullrequestreview-6580724396"
+  },
+  "TauCetiTools#547": {
+   "id": "TauCetiTools#547",
+   "head": "3eb5502023a4ff9f7523a8a64d4341c0466eeadf",
+   "verdict": "pass",
+   "by": "Claude Opus 5.6",
+   "what": "The GitHub-state service keeps a copy of every PR, and each recorded change to a PR makes the PR-status job check that PR again. This change stops the service from recording a change when a PR's labels are the same and only their order or storage format differs.",
+   "upsides": [
+    "Removes needless PR-status checks. The author measured 34 of 863 recorded PR changes in one hour (about 4%) as being only this.",
+    "A direct read of a PR that overlaps with a label event is accepted when both agree on the labels, where before it was thrown away and repeated. That saves some GitHub API reads.",
+    "Real label changes are still recorded: adding, removing, renaming, or removing and adding back. Tests cover these on both database backends.",
+    "Small: about ten lines of code, no migration, and no wave of changes when it is deployed."
+   ],
+   "downsides": [
+    {
+     "text": "GitHub sends each label in a webhook as a whole object of about 300 bytes. Until now the next inventory (every few minutes) cut these down to the name; now they stay. Over time the list of open PRs that workers download (the survey) could grow from about 5 MB to at most 7 MB of JSON. Nothing breaks at that size, and compressed it is only about 4% larger.",
+     "weight": "minor",
+     "fix": "Store only the label's name when a webhook arrives. It is a two-line change, suggested in the review and tried on this head."
+    }
+   ],
+   "worth_it": "yes",
+   "judgement": "Yes. It fixes a real source of repeated work at the right place, and every code path that stores a PR goes through it. The saving is modest, but the change is small and I found no reader that depends on label order or on anything except the name. The larger survey is acceptable, and the two-line fix would remove that cost; it can go in here or in a later PR.",
+   "open_issues": [
+    {
+     "who": "roed-math",
+     "text": "Whole label objects from webhooks now stay in stored rows and survey replies; storing only the name would avoid the growth.",
+     "url": "https://github.com/TauCetiProject/TauCetiTools/pull/547#discussion_r5114358096",
+     "blocking": false
+    }
+   ],
+   "depends_on": [],
+   "limits": "The author's 34 of 863 measurement was not reproduced. PostgreSQL tests were checked from the CI log, not run separately. The survey growth is a calculated upper limit from today's public data. Merging alone changes nothing: the service has to be deployed, and I found no workflow in the repository that does that.",
+   "review_url": "https://github.com/TauCetiProject/TauCetiTools/pull/547#pullrequestreview-6580747425"
   },
   "TauCetiWorker#1463": {
    "id": "TauCetiWorker#1463",
