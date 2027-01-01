@@ -1,5 +1,5 @@
 {
- "updated": "2027-01-01T02:57:17Z",
+ "updated": "2027-01-01T02:59:25Z",
  "prs": {
   "TauCetiWorker#1464": {
    "id": "TauCetiWorker#1464",
@@ -88,6 +88,43 @@
    ],
    "depends_on": [],
    "limits": "No real review engine or model was run, and the full test suite was not run on a merge with current `main` (the changed test module and five related ones were). The live comparison is a single snapshot."
+  },
+  "TauCeti#66401": {
+   "id": "TauCeti#66401",
+   "head": "efb1923db742424103775f841e0c04103abc8499",
+   "verdict": "pass",
+   "by": "Claude Opus 5.6",
+   "what": "GitHub sometimes asks the `humans` team to review a PR that changes no human-owned file. A workflow added in `TauCeti#65841` is meant to withdraw such requests. This PR makes it read the ownership rules (`.github/CODEOWNERS`) at one fixed commit of the base branch, and keep the request if that branch moves while the job is running.",
+   "upsides": [
+    "Closes a real gap: on main, a change to `CODEOWNERS` landing while the job runs could lead it to withdraw a request on outdated rules. An automated review of `TauCeti#65841` reported this.",
+    "Small and cautious: one file, two more read-only API calls per run, no new permissions. Every failed or unexpected new read leaves the request in place.",
+    "The comments now say exactly what is guaranteed, including that a push between the last check and the withdrawal can still slip through."
+   ],
+   "downsides": [
+    {
+     "text": "It has no effect today. The workflow it improves has never withdrawn a request: all 53 completed runs that were not skipped (22 to 30 December) stopped early with `the PR is closed or no longer requests humans`, although the team was requested. The likely cause is that the workflow's token cannot see team requests.",
+     "weight": "moderate",
+     "fix": "Use an App token with `members: read` for the reads and the withdrawal, in this PR or a follow-up. `TauCeti#65841` names this as the fallback."
+    },
+    {
+     "text": "The gap it closes is very unlikely to matter: `CODEOWNERS` last changed on 8 September 2026, and the job's reads take a few seconds.",
+     "weight": "minor",
+     "fix": ""
+    }
+   ],
+   "worth_it": "yes, with changes",
+   "judgement": "The change is correct and safe to merge, and it makes the workflow more careful at almost no cost. By itself it achieves nothing, because the workflow stops before the code that this PR improves. The useful next step is to give the workflow a token that can see team requests, or to remove the workflow if that access is not wanted. That step can come before or after this merge.",
+   "open_issues": [
+    {
+     "who": "roed-math",
+     "text": "The workflow never sees the `humans` request, so it never withdraws one and still reports success. The problem is already on main and is not caused by this PR. The check after the withdrawal would be misled in the same way.",
+     "url": "https://github.com/TauCetiProject/TauCeti/pull/66401#pullrequestreview-6580739826",
+     "blocking": false
+    }
+   ],
+   "depends_on": [],
+   "limits": "The script was run against a fake GitHub API, not live. It is not known whether GitHub lets the workflow's own token withdraw a team request, since no run has got that far. The missing `members: read` permission is the likely cause, inferred from run logs and from comparing anonymous and member reads.",
+   "review_url": "https://github.com/TauCetiProject/TauCeti/pull/66401#pullrequestreview-6580739826"
   },
   "TauCetiReview#302": {
    "id": "TauCetiReview#302",
