@@ -1,5 +1,5 @@
 {
- "updated": "2027-01-01T05:12:31Z",
+ "updated": "2027-01-01T05:16:03Z",
  "prs": {
   "TauCeti#66401": {
    "id": "TauCeti#66401",
@@ -307,62 +307,6 @@
    "depends_on": [],
    "limits": "No review was run with the new wording, and the audit behind it is not linked, so its claim that duplication is the most common major error was not checked. The type-B and type-C example was not checked in the library. CI is green on this head, but no test looks at the wording.",
    "by": "Claude Opus 5.6"
-  },
-  "TauCetiReview#302": {
-   "id": "TauCetiReview#302",
-   "head": "8ca4090f0c2a57fe0d0d6de438fce06eca5fb894",
-   "verdict": "pass",
-   "by": "Claude Opus 5.6",
-   "what": "When someone runs AI reviews on their own ChatGPT subscription, the Codex reviewer now uses the login in `CODEX_HOME` if that variable is set; until now it always took the personal login in `~/.codex`. If `CODEX_HOME` has no usable login, the review stops before any model is called. Nothing changes for people who do not set the variable, for CI, or for runs with API keys.",
-   "upsides": [
-    "Fixes a silent wrong-account bug: a worker given its own ChatGPT account through `CODEX_HOME`, as the TauCetiWorker documentation recommends, had its reviews billed to the personal account.",
-    "Isolated workers on macOS were affected without any special setup, because there only `CODEX_HOME` separates the worker from the operator. Their reviews now use the worker's own copy of the login, which normally has no live refresh token.",
-    "With no login in `~/.codex`, reviews could run with the whole personal Codex folder, including its settings and instructions. With `CODEX_HOME` set this no longer happens.",
-    "A missing login is reported as a problem of the machine, so TauCetiWorker does not count it against the pull request under review."
-   ],
-   "downsides": [
-    {
-     "text": "A setup where `CODEX_HOME` points to a folder without a login, and which worked only because the personal login was used, now stops. This also stops a mixed Claude and Codex review, even if Claude is logged in.",
-     "weight": "minor",
-     "fix": "Intended, and the same as for Claude. The error message could say what to do: log in with that `CODEX_HOME`, unset it, or review with Claude only."
-    },
-    {
-     "text": "The whole login file is copied, including its single-use refresh token. If the access token has expired when a review starts, the temporary copy uses up that token and the source login then needs a new sign-in. This risk existed before for the personal login; it now applies to the dedicated one.",
-     "weight": "minor",
-     "fix": "Write a placeholder for the refresh token in the copy, as TauCetiWorker does for its isolated workers. This can be a follow-up."
-    }
-   ],
-   "worth_it": "yes",
-   "judgement": "Yes. Using a different account from the one configured is a real bug, and stopping is better than silently spending the personal login. The change is small, follows what the project already does for Claude's `CLAUDE_CONFIG_DIR`, and leaves everyone who does not set `CODEX_HOME` as they were. The remaining points are about error messages, tests and a token risk that is older than this change, so none needs to hold up the merge.",
-   "open_issues": [
-    {
-     "who": "roed-math",
-     "text": "If `~/.codex/auth.json` exists but cannot be read and `CODEX_HOME` is not set, the error message still blames `CODEX_HOME`.",
-     "url": "https://github.com/TauCetiProject/TauCetiReview/pull/302#pullrequestreview-6580724396",
-     "blocking": false
-    },
-    {
-     "who": "roed-math",
-     "text": "The copied Codex login keeps its refresh token, unlike the Claude one; a review started with an expired token can use up the source login.",
-     "url": "https://github.com/TauCetiProject/TauCetiReview/pull/302#pullrequestreview-6580724396",
-     "blocking": false
-    },
-    {
-     "who": "roed-math",
-     "text": "Two existing tests now fail for anyone whose `CODEX_HOME` is set to a folder without a login. CI is not affected.",
-     "url": "https://github.com/TauCetiProject/TauCetiReview/pull/302#pullrequestreview-6580724396",
-     "blocking": false
-    },
-    {
-     "who": "roed-math",
-     "text": "If the login file disappears in the middle of a review, the run ends with a plain crash, which TauCetiWorker counts against the pull request. The Claude reviewer has the same gap.",
-     "url": "https://github.com/TauCetiProject/TauCetiReview/pull/302#pullrequestreview-6580724396",
-     "blocking": false
-    }
-   ],
-   "depends_on": [],
-   "limits": "Tested with a stand-in for the Codex program and, for the token question, the real program against a local stand-in for the login server. Not tested: a real ChatGPT login, logins kept in the system keyring, macOS, and a complete TauCetiWorker round.",
-   "review_url": "https://github.com/TauCetiProject/TauCetiReview/pull/302#pullrequestreview-6580724396"
   },
   "TauCetiReview#304": {
    "id": "TauCetiReview#304",
