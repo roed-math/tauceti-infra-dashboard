@@ -1,43 +1,6 @@
 {
- "updated": "2027-01-01T03:39:54Z",
+ "updated": "2027-01-01T03:42:02Z",
  "prs": {
-  "TauCetiWorker#1471": {
-   "id": "TauCetiWorker#1471",
-   "head": "a3ee284adfcb98cb5b190ed73e36278989f60566",
-   "verdict": "pass",
-   "by": "Claude Opus 5.6",
-   "what": "After a repair or authoring round on a host, the worker logs which files the round committed. If the round stops in the middle of a `git rebase`, the log now says so instead of listing files the round never committed.",
-   "upsides": [
-    "The log no longer credits a round with files it did not commit. This was a non-blocking finding in the review of TauCetiWorker#1444, which introduced the current way of working out the list.",
-    "Small and contained: about a dozen lines in one function that only writes log lines. It cannot fail a round or change what is pushed.",
-    "The tests run real Git through the worker's own dispatch code for both rebase methods, and now also cover `TAUCETI_BASE_BRANCH` set to a branch other than main, which no test of this log did before."
-   ],
-   "downsides": [
-    {
-     "text": "A round that resolves the last rebase conflict with `git commit`, pushes, and never runs `git rebase --continue` now loses its file list, although the list was correct before. The message it gets instead is true but less useful.",
-     "weight": "minor",
-     "fix": "Show the note only when commits are left to replay or tracked files have uncommitted changes. A trial version of this passed the PR's tests."
-    },
-    {
-     "text": "The function gains one more special case, for a line that only people reading logs use. It was already long after TauCetiWorker#1444.",
-     "weight": "minor",
-     "fix": ""
-    }
-   ],
-   "worth_it": "yes",
-   "judgement": "Yes. A log that names files a round never committed misleads whoever is working out why the round failed, and saying that a rebase is unfinished is more useful. The cost is a few lines in code that cannot affect a round's result. The lost list in the `git commit` case is a fair trade even if it is not fixed, and the fix is short.",
-   "open_issues": [
-    {
-     "who": "roed-math",
-     "text": "A round that finished its rebase with `git commit` and pushed, without `git rebase --continue`, gets the \"still in progress\" note instead of its file list. In clone mode (`TAUCETI_ROUND_WORKTREES=0`) the same can happen in a later round that ends on a detached `HEAD`, because an earlier round's rebase state is not cleared.",
-     "url": "https://github.com/TauCetiProject/TauCetiWorker/pull/1471#discussion_r5114344387",
-     "blocking": false
-    }
-   ],
-   "depends_on": [],
-   "limits": "No real agent, GitHub or Forgejo round was run, and only Git 2.53.0 was used.",
-   "review_url": "https://github.com/TauCetiProject/TauCetiWorker/pull/1471#pullrequestreview-6580732201"
-  },
   "TauCetiWorker#1340": {
    "id": "TauCetiWorker#1340",
    "head": "46ecc2eed1a4529b807d06c4d58cda064ee4c8e6",
@@ -1470,6 +1433,49 @@
    "depends_on": [],
    "limits": "No live planning, report or audit round was run, and no model was run on the changed audit instructions. The worker's full test suite was not run; ten progress, audit and lease test files were. Of the large TauCetiTools update that comes with this version, only the parts TauCetiProgress uses were read.",
    "review_url": "https://github.com/TauCetiProject/TauCetiWorker/pull/1470#issuecomment-8272018860"
+  },
+  "TauCetiWorker#1471": {
+   "id": "TauCetiWorker#1471",
+   "head": "17f61d3d5d4ec439c5ee3c299b9be7d01ba16428",
+   "verdict": "pass",
+   "by": "Claude Opus 5.6",
+   "what": "After a repair or authoring round on a host, the worker logs which files the round committed. If the round stops in the middle of a `git rebase`, the log now says so instead of listing files the round never committed.",
+   "upsides": [
+    "The log no longer credits a round with files it did not commit. This was a non-blocking finding in the review of TauCetiWorker#1444, which introduced the current way of working out the list.",
+    "Contained: one function that only writes log lines. It cannot fail a round or change what is pushed.",
+    "The tests run real Git through the worker's own dispatch code for both rebase methods, and now also cover `TAUCETI_BASE_BRANCH` set to a branch other than main, which no test of this log did before."
+   ],
+   "downsides": [
+    {
+     "text": "Some rounds that did finish get the \"still in progress\" note instead of their file list, which main prints correctly. This now needs an unusual sequence, such as giving up a rebase without `git rebase --abort` while commits were left to replay. No wrong file is listed.",
+     "weight": "minor",
+     "fix": "One more condition: list the files whenever `HEAD` contains the commit the round started from. A trial version passed the PR's tests."
+    },
+    {
+     "text": "The check reads Git's own rebase files and has several conditions, in a function that was already long after TauCetiWorker#1444, for a line that only people reading logs use.",
+     "weight": "minor",
+     "fix": ""
+    }
+   ],
+   "worth_it": "yes",
+   "judgement": "Yes. A log that names files a round never committed misleads whoever is working out why the round failed, and saying that a rebase is unfinished is more useful. The code cannot affect a round's result. The common way of losing a correct list, found in the first review, is fixed; what remains is rare and can be merged as it is.",
+   "open_issues": [
+    {
+     "who": "roed-math",
+     "text": "A round that gives up a rebase with `git reset --hard` while commits were left to replay, and then merges main, gets the note instead of its file list. In clone mode (`TAUCETI_ROUND_WORKTREES=0`) the same happens to a later round that commits on a detached `HEAD` after such a rebase.",
+     "url": "https://github.com/TauCetiProject/TauCetiWorker/pull/1471#discussion_r5114498263",
+     "blocking": false
+    },
+    {
+     "who": "roed-math",
+     "text": "No test fails any more when the check for a detached `HEAD` is removed. The code is right today.",
+     "url": "https://github.com/TauCetiProject/TauCetiWorker/pull/1471#discussion_r5114498274",
+     "blocking": false
+    }
+   ],
+   "depends_on": [],
+   "limits": "No real agent, GitHub or Forgejo round was run, and only Git 2.53.0 was used.",
+   "review_url": "https://github.com/TauCetiProject/TauCetiWorker/pull/1471#pullrequestreview-6580903928"
   },
   "TauCetiWorker#1472": {
    "id": "TauCetiWorker#1472",
