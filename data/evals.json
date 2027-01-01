@@ -1,6 +1,136 @@
 {
- "updated": "2027-01-01T02:51:00Z",
+ "updated": "2027-01-01T02:53:18Z",
  "prs": {
+  "TauCetiReview#302": {
+   "id": "TauCetiReview#302",
+   "head": "8ca4090f0c2a57fe0d0d6de438fce06eca5fb894",
+   "verdict": "pass",
+   "by": "Claude Opus 5.6",
+   "what": "When someone runs AI reviews on their own ChatGPT subscription, the Codex reviewer now uses the login in `CODEX_HOME` if that variable is set; until now it always took the personal login in `~/.codex`. If `CODEX_HOME` has no usable login, the review stops before any model is called. Nothing changes for people who do not set the variable, for CI, or for runs with API keys.",
+   "upsides": [
+    "Fixes a silent wrong-account bug: a worker given its own ChatGPT account through `CODEX_HOME`, as the TauCetiWorker documentation recommends, had its reviews billed to the personal account.",
+    "Isolated workers on macOS were affected without any special setup, because there only `CODEX_HOME` separates the worker from the operator. Their reviews now use the worker's own copy of the login, which normally has no live refresh token.",
+    "With no login in `~/.codex`, reviews could run with the whole personal Codex folder, including its settings and instructions. With `CODEX_HOME` set this no longer happens.",
+    "A missing login is reported as a problem of the machine, so TauCetiWorker does not count it against the pull request under review."
+   ],
+   "downsides": [
+    {
+     "text": "A setup where `CODEX_HOME` points to a folder without a login, and which worked only because the personal login was used, now stops. This also stops a mixed Claude and Codex review, even if Claude is logged in.",
+     "weight": "minor",
+     "fix": "Intended, and the same as for Claude. The error message could say what to do: log in with that `CODEX_HOME`, unset it, or review with Claude only."
+    },
+    {
+     "text": "The whole login file is copied, including its single-use refresh token. If the access token has expired when a review starts, the temporary copy uses up that token and the source login then needs a new sign-in. This risk existed before for the personal login; it now applies to the dedicated one.",
+     "weight": "minor",
+     "fix": "Write a placeholder for the refresh token in the copy, as TauCetiWorker does for its isolated workers. This can be a follow-up."
+    }
+   ],
+   "worth_it": "yes",
+   "judgement": "Yes. Using a different account from the one configured is a real bug, and stopping is better than silently spending the personal login. The change is small, follows what the project already does for Claude's `CLAUDE_CONFIG_DIR`, and leaves everyone who does not set `CODEX_HOME` as they were. The remaining points are about error messages, tests and a token risk that is older than this change, so none needs to hold up the merge.",
+   "open_issues": [
+    {
+     "who": "roed-math",
+     "text": "If `~/.codex/auth.json` exists but cannot be read and `CODEX_HOME` is not set, the error message still blames `CODEX_HOME`.",
+     "url": "https://github.com/TauCetiProject/TauCetiReview/pull/302",
+     "blocking": false
+    },
+    {
+     "who": "roed-math",
+     "text": "The copied Codex login keeps its refresh token, unlike the Claude one; a review started with an expired token can use up the source login.",
+     "url": "https://github.com/TauCetiProject/TauCetiReview/pull/302",
+     "blocking": false
+    },
+    {
+     "who": "roed-math",
+     "text": "Two existing tests now fail for anyone whose `CODEX_HOME` is set to a folder without a login. CI is not affected.",
+     "url": "https://github.com/TauCetiProject/TauCetiReview/pull/302",
+     "blocking": false
+    },
+    {
+     "who": "roed-math",
+     "text": "If the login file disappears in the middle of a review, the run ends with a plain crash, which TauCetiWorker counts against the pull request. The Claude reviewer has the same gap.",
+     "url": "https://github.com/TauCetiProject/TauCetiReview/pull/302",
+     "blocking": false
+    }
+   ],
+   "depends_on": [],
+   "limits": "Tested with a stand-in for the Codex program and, for the token question, the real program against a local stand-in for the login server. Not tested: a real ChatGPT login, logins kept in the system keyring, macOS, and a complete TauCetiWorker round."
+  },
+  "TauCetiWorker#1463": {
+   "id": "TauCetiWorker#1463",
+   "head": "55e47275d9eded02afc41304d83d62a26d25f7d4",
+   "verdict": "pass",
+   "by": "Claude Opus 5.6",
+   "what": "`claim.sh` is the script workers and their agents use to reserve a piece of work, so that two of them do not do it twice. Codex runs its shells with a Git safety option (`safe.bareRepository=explicit`) that makes every reservation fail; this change opens the script's private repository in the way that option allows, so Codex agents can claim and push again.",
+   "upsides": [
+    "Ends a failure that wastes whole paid rounds: issue 1418 reports 14 Codex roadmap rounds in about seven hours that stopped before building anything.",
+    "Also repairs the push step: with the option on, `git-safe-push` reported a valid reservation as lost and refused to push. In a local test the push now goes through, and is still refused when another worker really has taken over.",
+    "Very small: a few lines in one script. In local tests with real Git, all seven commands gave the same results with the option on as `main` gives with it off.",
+    "Matches the fix already merged for the other copy of the script in `TauCetiTools#546`, including the correction for relative addresses found in review there.",
+    "`claim.sh list` now reports an error when its private repository cannot be set up, where it could list another repository's claims as if they were the right ones."
+   ],
+   "downsides": [],
+   "worth_it": "yes",
+   "judgement": "Yes. It fixes a real and costly failure with a minimal change, and it keeps Git's safety option on instead of switching it off for Codex. Behaviour for everyone else is unchanged in every case tried. The one open remark is about older behaviour and can wait for a later change.",
+   "open_issues": [
+    {
+     "who": "roed-math",
+     "text": "`claim.sh read` and `claim.sh gc` still carry on when the private repository cannot be set up, so `read` can answer \"unclaimed\" or show a claim from another repository without an error. This is older than the change, which fixes the same thing for `list` only; the new check in `list` has no test.",
+     "url": "https://github.com/TauCetiProject/TauCetiWorker/pull/1463#pullrequestreview-6580716692",
+     "blocking": false
+    }
+   ],
+   "depends_on": [],
+   "limits": "Tested with local repositories and Git 2.53.0 only: no real Codex shell, no reservation on GitHub or Forgejo, no macOS or other Git versions. That Codex sets this option for its shells is taken from the issue.",
+   "review_url": "https://github.com/TauCetiProject/TauCetiWorker/pull/1463#pullrequestreview-6580716692"
+  },
+  "TauCetiWorker#1464": {
+   "id": "TauCetiWorker#1464",
+   "head": "acbec199696d4057d21de314e02d9982eedde67b",
+   "verdict": "pass",
+   "by": "Claude Opus 5.6",
+   "what": "During a round on Forgejo with a configured user ID, the worker keeps a private copy of its Forgejo token in the temporary directory. This adds a small helper process per round that deletes the copy when the worker process ends, including when it is killed with SIGKILL and its own cleanup cannot run.",
+   "upsides": [
+    "A round killed with SIGKILL no longer leaves a token file behind. This includes the worker loop's own kill, 30 seconds after a timed-out round ignores SIGTERM.",
+    "A normal round behaves as before: the same file, the same path for Git and the `gh` wrapper, and the same removal at the end.",
+    "The helper never sees the token, runs with an empty environment, and ends by itself when the round does."
+   ],
+   "downsides": [
+    {
+     "text": "It does not cover kills that take the whole process group of a container or systemd scope: `systemd-oomd`, the worker manager's own scope cleanup, `docker kill`, or a power loss. On Fleet hosts some of these are likely ways for a worker to die. The description says so.",
+     "weight": "moderate",
+     "fix": "Also delete leftover `tauceti-forgejo-*` directories of dead owners, for example at the next activation or in the existing cleanup in `retention.py`, which already sweeps other leftovers in the temporary directory. That would cover every kind of kill and the copies already on disk."
+    },
+    {
+     "text": "The gain is small: the copy is readable only by the worker's own user, who can normally read the original token file anyway. It matters mainly when the original has been moved or removed but the token is still valid.",
+     "weight": "minor",
+     "fix": ""
+    },
+    {
+     "text": "One more Python process (about 8 MB) for the length of each such round, and about 40 more lines of process handling in `activate`'s path.",
+     "weight": "minor",
+     "fix": "A sweep of leftovers alone would need no extra process, but would remove a copy later."
+    }
+   ],
+   "worth_it": "yes",
+   "judgement": "Yes, as a modest hardening step. It fixes a real leftover of a credential, costs little, and cannot leave things worse than today: if the helper dies, the worker still removes the copy itself at the end of the round. It is a partial fix, because the kills that take a whole container or scope also take the helper, so a sweep of leftovers would be the more complete answer and is worth asking for as a follow-up. The two open points on the helper's reliability are small and can be fixed in the same pull request or later.",
+   "open_issues": [
+    {
+     "who": "roed-math",
+     "text": "The helper does not ignore SIGTERM, so a SIGTERM that arrives in the first few milliseconds after the worker's death leaves the token on disk. This can happen in a systemd service with the default out-of-memory policy; Fleet's worker scopes use another policy.",
+     "url": "REVIEW_URL",
+     "blocking": false
+    },
+    {
+     "who": "roed-math",
+     "text": "If the helper starts but fails at once, the token is still written and the round runs without the protection and without a log line, although the description says no token is written in that case.",
+     "url": "REVIEW_URL",
+     "blocking": false
+    }
+   ],
+   "depends_on": [],
+   "limits": "Not checked: macOS, a real kernel out-of-memory kill, a real systemd unit, and a live Forgejo. The kill cases were run on Linux against a fake Forgejo."
+  },
   "TauCetiWorker#1466": {
    "id": "TauCetiWorker#1466",
    "head": "06da6f79a96f56603c69038e3dbfcfd7ea3900b6",
@@ -19,6 +149,47 @@
    "depends_on": [],
    "limits": "Only this test was run, on Linux, not the full suite or macOS; the PR's own CI is green. This test was not the cause of any of 19 recent failed CI runs that were checked, so how often the problem occurred in practice is unknown.",
    "review_url": "https://github.com/TauCetiProject/TauCetiWorker/pull/1466#pullrequestreview-6580708956"
+  },
+  "TauCetiWorker#1469": {
+   "id": "TauCetiWorker#1469",
+   "head": "8249a00634363b8667f31c1752f87670c8608d7d",
+   "verdict": "pass",
+   "by": "Claude Opus 5.6",
+   "what": "When an author disputes a review finding on an `awaiting-author` PR, review workers now pick the reply up even if the shared GitHub mirror has not yet listed all of that PR's review comments. Until now such a PR was skipped, so the author's worker waited for an answer nobody was going to give.",
+   "upsides": [
+    "It removes a real stall. TauCeti#75491 had a reply posted at 04:58 UTC on 30 December that its scoreboard shows as answered only around midnight, 19 hours later.",
+    "The gap is common. In a mirror survey of 3,025 open PRs on 1 January, 798 had incomplete review comments, 111 of them labelled `awaiting-author`. One of those (TauCeti#77730) had an unanswered reply at that moment, and it is exactly the one this change adds.",
+    "The code change is small (11 lines in `survey.py`) and keeps the existing limits: contest caps, claims, the reviewer-trust filter and the checks against GitHub just before a review starts."
+   ],
+   "downsides": [
+    {
+     "text": "If the mirror missed that a reply was deleted or that a newer one exists, workers offer the PR on every survey and decline it after two GitHub reads each, until the mirror catches up. This looks rare: for all 111 affected PRs, the mirror's newest reply matched GitHub's.",
+     "weight": "minor",
+     "fix": "At dispatch, switch to the newer reply that was just read instead of declining, and note a deleted reply for a while on the host. This can be a separate change."
+    },
+    {
+     "text": "If the mirrored scoreboard is out of date, a reply that was already answered can start the review engine once every six hours per host (per worker where the shared directory is not set), normally without a model run.",
+     "weight": "minor",
+     "fix": "The root cause is the mirror rechecking edited comments late, reported in TauCetiTools#545."
+    },
+    {
+     "text": "The review survey gets one more special case for incomplete mirror data, next to the two it already had, so the rules for when a dispute is offered are now spread over three places.",
+     "weight": "minor",
+     "fix": ""
+    }
+   ],
+   "worth_it": "yes",
+   "judgement": "Yes, this is a good idea. It closes a gap where a PR could wait most of a day with neither side acting, and it only acts when the mirror's data is enough to say that the reply is unanswered. Everything is checked again before a review is paid for, so the remaining costs are a few extra reads or an occasional engine start without a model run. Those are acceptable, and the lasting fix for both lies in the mirror, not here.",
+   "open_issues": [
+    {
+     "who": "roed-math",
+     "text": "A reply that GitHub no longer shows as the newest is offered and declined on every survey until the mirror catches up; the description names this cost too.",
+     "url": "URL",
+     "blocking": false
+    }
+   ],
+   "depends_on": [],
+   "limits": "No real review engine or model was run, and the full test suite was not run on a merge with current `main` (the changed test module and five related ones were). The live comparison is a single snapshot."
   },
   "TauCetiWorker#1472": {
    "id": "TauCetiWorker#1472",
