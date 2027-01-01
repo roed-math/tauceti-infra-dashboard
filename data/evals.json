@@ -1,5 +1,5 @@
 {
- "updated": "2027-01-01T03:31:39Z",
+ "updated": "2027-01-01T03:32:54Z",
  "prs": {
   "TauCetiWorker#1471": {
    "id": "TauCetiWorker#1471",
@@ -472,6 +472,69 @@
    "depends_on": [],
    "limits": "Not checked: a `verify` of the full library with a real build, a real worker round, and the author's run counts. The real Lean runs used a three-module library.",
    "review_url": "https://github.com/TauCetiProject/TauCetiTools/pull/548#pullrequestreview-6580810941"
+  },
+  "TauCetiWorker#1427": {
+   "id": "TauCetiWorker#1427",
+   "head": "858c02459c1e8c5009b17e94baf97947f2442f13",
+   "verdict": "pass",
+   "by": "Claude Opus 5.6",
+   "what": "Worker rounds on one host take turns to download the prebuilt TauCeti files, so that later rounds can reuse what an earlier one fetched. This lowers the longest time a round waits for its turn, before it downloads anyway, from 30 to 15 minutes.",
+   "upsides": [
+    "Rounds stuck in the waiting line start up to 15 minutes sooner. The author counted 21 rounds on the host chungus5 that waited the full 30 minutes on 27 December.",
+    "One constant and one sentence of documentation; trivial to reverse. Downloads of rounds that finished earlier are still reused after the wait runs out."
+   ],
+   "downsides": [
+    {
+     "text": "The margin is thin: the largest download seen took 13 minutes, and the library keeps growing. Once a full download takes longer than 15 minutes, waiting rounds will start fetching the same files beside it, which is the duplication the turns were introduced to stop.",
+     "weight": "moderate",
+     "fix": "Measure the longest download again from time to time, or stop waiting only when the current download itself has run too long."
+    },
+    {
+     "text": "More rounds will download at the same time, which costs network and disk space on the host. Some of the duplicate files (those for another Lean version) stay on disk.",
+     "weight": "minor",
+     "fix": "Watch free disk space on chungus5 after the change."
+    },
+    {
+     "text": "The evidence comes from a day when chungus5 was allowed 35 workers. Two hours after this PR was opened the limit was cut to 20 (TauCetiWorker#1428), which should shorten the line by itself.",
+     "weight": "minor",
+     "fix": "Count the 30-minute waits again at 20 workers before merging."
+    }
+   ],
+   "worth_it": "yes",
+   "judgement": "A reasonable stopgap: 30 minutes of idle waiting is a high price for avoiding some duplicate downloads, and the change is harmless if it turns out not to matter. It treats the symptom. The clock runs over the whole wait, so a round can give up just after a new download started, as the author says. The PR is still a draft, so the author has to mark it ready before it can be merged.",
+   "open_issues": [
+    {
+     "who": "CBirkbeck",
+     "text": "The documentation says a turn held for 15 minutes is passed by. In fact the 15 minutes count the waiting round's total wait, possibly across several downloads; the sentence (and the matching comment in the code) should say so.",
+     "url": "https://github.com/TauCetiProject/TauCetiWorker/pull/1427#pullrequestreview-6524134893",
+     "blocking": false
+    }
+   ],
+   "depends_on": [],
+   "limits": "The 21 long waits and the 13-minute maximum are the author's figures; the host was not checked. The three existing tests of the turn-taking were run on the code already on `main`; they replace the waiting time by a short one, so they do not test the value 15."
+  },
+  "TauCetiWorker#1428": {
+   "id": "TauCetiWorker#1428",
+   "head": "366d5467d3fb08d4853a935889b2e5c808e8d1d6",
+   "verdict": "pass",
+   "by": "Claude Opus 5.6",
+   "what": "One line of documentation. The record of production settings now says that the host chungus5 was cut from 35 to 20 workers on 28 December, to free memory for its continuous-integration jobs, and gives the command, the decision number and the earlier values.",
+   "upsides": [
+    "The record matches what was done, so nobody rebuilds the host with the old limit of 35.",
+    "It also fills a gap: the current text says the reason for 35 is not recorded, and the new text names the decision behind it."
+   ],
+   "downsides": [
+    {
+     "text": "The cut answered a temporary backlog of 1,005 jobs, but the text does not say when, or whether, the limit should go back up.",
+     "weight": "minor",
+     "fix": "Add the condition for restoring 35, or say that 20 is permanent."
+    }
+   ],
+   "worth_it": "yes",
+   "judgement": "Yes. It only records a change that is already in force and it merges cleanly into the current `main`. If the limit has been changed again since 28 December, the line should be updated first.",
+   "open_issues": [],
+   "depends_on": [],
+   "limits": "The live setting on chungus5 was not checked. One CI job (`macos-live-use`) was cancelled after 15 minutes; it cannot be affected by a documentation line."
   },
   "TauCetiWorker#1455": {
    "id": "TauCetiWorker#1455",
