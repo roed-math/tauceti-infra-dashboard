@@ -1,5 +1,5 @@
 {
- "updated": "2027-01-01T03:58:57Z",
+ "updated": "2027-01-01T04:01:09Z",
  "prs": {
   "TauCeti#66401": {
    "id": "TauCeti#66401",
@@ -366,7 +366,7 @@
   },
   "TauCetiReview#304": {
    "id": "TauCetiReview#304",
-   "head": "135d020996d9628061f79388fdf8b4f2d3ee8e52",
+   "head": "a1138dca1b4106cc40241afad4d0225ec5deb4e0",
    "verdict": "pass",
    "by": "Claude Opus 5.6",
    "what": "`tauceti-review-costs` is the offline report of what AI reviews cost. OpenAI charges about double for a single request over 272,000 input tokens, and the report applied that rate to whole review runs, whose token counts are sums over many requests. This PR prices every run at the standard rates, and the report states how many runs might be underpriced as a result.",
@@ -383,6 +383,11 @@
      "fix": "Record per-request token counts, or the number of requests over the threshold, where the reviewer tool reports them. The `pi` reviewers do report usage per message; the Codex output the engine reads gives only a total."
     },
     {
+     "text": "Everyone who already uses the report has to load the data again after upgrading. Until they do, the report shows $0.00 and does not say why. Costs read from old worker logs, a rarely needed fallback, are lost if those log files no longer exist.",
+     "weight": "minor",
+     "fix": "Tell users to run `ingest` once, or have the report say so when it has no data."
+    },
+    {
      "text": "The report no longer uses the higher rates in `prices.json` at all, only the threshold. The function that applies them is now called only by tests, including those in `TauCetiReview#299`, so passing tests there say nothing about the report.",
      "weight": "minor",
      "fix": "Describe `TauCetiReview#299` as maintaining the price table for TauCetiWorker, or use the rates again once per-request counts exist."
@@ -393,20 +398,8 @@
    "open_issues": [
     {
      "who": "roed-math",
-     "text": "If the report is run on a database filled by the old version, without loading the data again, it shows the old, too-high total and calls it a lower bound. Raising `SCHEMA_VERSION` would fix it.",
-     "url": "https://github.com/TauCetiProject/TauCetiReview/pull/304#pullrequestreview-6580927736",
-     "blocking": false
-    },
-    {
-     "who": "roed-math",
-     "text": "One new test will fail when a future-dated price for `gpt-5.6-sol` is added to `prices.json`, although the table allows that. It should use today's date.",
-     "url": "https://github.com/TauCetiProject/TauCetiReview/pull/304#pullrequestreview-6580927736",
-     "blocking": false
-    },
-    {
-     "who": "roed-math",
-     "text": "No test checks the threshold comparison that decides which runs are counted as possibly underpriced. The code is correct.",
-     "url": "https://github.com/TauCetiProject/TauCetiReview/pull/304#pullrequestreview-6580927736",
+     "text": "The database upgrade also deletes costs that were read from worker logs, and these cannot be loaded again if the log files are gone. No change is needed if nobody keeps such history.",
+     "url": "https://github.com/TauCetiProject/TauCetiReview/pull/304#pullrequestreview-6580976225",
      "blocking": false
     },
     {
@@ -418,7 +411,7 @@
    ],
    "depends_on": [],
    "limits": "How far the lower bound is from the real cost cannot be measured from the archive. Tests that need the `tauceti_tools` package were not run here, though CI passed. The `prices.json` rates were not rechecked.",
-   "review_url": "https://github.com/TauCetiProject/TauCetiReview/pull/304#pullrequestreview-6580927736"
+   "review_url": "https://github.com/TauCetiProject/TauCetiReview/pull/304#pullrequestreview-6580976225"
   },
   "TauCetiReview#305": {
    "id": "TauCetiReview#305",
