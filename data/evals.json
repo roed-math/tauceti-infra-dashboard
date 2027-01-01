@@ -1,5 +1,5 @@
 {
- "updated": "2027-01-01T03:32:54Z",
+ "updated": "2027-01-01T03:33:42Z",
  "prs": {
   "TauCetiWorker#1471": {
    "id": "TauCetiWorker#1471",
@@ -385,6 +385,50 @@
    "depends_on": [],
    "limits": "How far the lower bound is from the real cost cannot be measured from the archive. Tests that need the `tauceti_tools` package were not run here, though CI passed. The `prices.json` rates were not rechecked.",
    "review_url": "https://github.com/TauCetiProject/TauCetiReview/pull/304#pullrequestreview-6580857431"
+  },
+  "TauCetiReview#305": {
+   "id": "TauCetiReview#305",
+   "head": "e33e6cef7827108b1bb31c9ba452190b951a0870",
+   "verdict": "pass",
+   "by": "Claude Opus 5.6",
+   "what": "Adds OpenAI's three GPT-6 Astra models to `prices.json`, the price table used to put a dollar cost on every AI review. Reviews run with an Astra model are now costed at OpenAI's list prices instead of a generic $3 input / $15 output per million tokens with no discount for cached input.",
+   "upsides": [
+    "The prices are right. All rates, including cached input, cache writes and the higher rates for requests over 272,000 tokens, match OpenAI's pricing page, and the dates match its changelog (checked 31 December 2026).",
+    "It corrects costs that are wrong today. For the 22 archived `gpt-6.3-astra` reviews on two pull requests, $9.29 was recorded; the list price is $6.36.",
+    "The daily spending limit of a review worker uses these costs, so it becomes accurate for Astra. The old default was too high when most input is cached, and too low when little is.",
+    "A future Astra version that is not in the table yet will use the newest Astra prices instead of the generic default."
+   ],
+   "downsides": [
+    {
+     "text": "TauCetiWorker keeps an exact copy of this file, and a CI job there fails when the copies differ. From the merge until the copy is updated, that job fails on TauCetiWorker pull requests.",
+     "weight": "minor",
+     "fix": "Have the TauCetiWorker pull request that updates the copy ready, and merge it right after this one. If TauCetiReview#299 is also close, one update can cover both."
+    },
+    {
+     "text": "The separate cost report `tauceti-review-costs` applies the over-272,000 rates to the total of a whole review, although OpenAI applies them per request. It will therefore show $7.41 instead of $6.36 for the 22 reviews. The other OpenAI models already have this problem.",
+     "weight": "minor",
+     "fix": "Merge TauCetiReview#304, which fixes the report for all models. With both changes the report gives $6.36."
+    }
+   ],
+   "worth_it": "yes",
+   "judgement": "Yes. This is a small data change with correct numbers, for a model that already reviews pull requests. It makes recorded costs and the daily limit more accurate and changes nothing for other models. Both downsides are short-lived and have a known remedy.",
+   "open_issues": [
+    {
+     "who": "roed-math",
+     "text": "Until TauCetiReview#304 merges, the cost report overstates two of the 22 archived Astra reviews. Nothing needs to change in this pull request.",
+     "url": "https://github.com/TauCetiProject/TauCetiReview/pull/305#pullrequestreview-6580872649",
+     "blocking": false
+    },
+    {
+     "who": "roed-math",
+     "text": "The comment at the top of `prices.json` says OpenAI has one price for cache writes. It now has two, by how long the cache is kept. The table uses the default one, so only the sentence is out of date.",
+     "url": "https://github.com/TauCetiProject/TauCetiReview/pull/305#pullrequestreview-6580872649",
+     "blocking": false
+    }
+   ],
+   "depends_on": [],
+   "limits": "OpenAI's pages show only current prices. That each model had the same price on its release date rests on third-party reports and on the changelog listing no later change. No live Codex review was run; the costs were checked by replaying the token counts of the 22 archived reviews. Codex reports no cache writes for them, so the real API price could be somewhat higher.",
+   "review_url": "https://github.com/TauCetiProject/TauCetiReview/pull/305#pullrequestreview-6580872649"
   },
   "TauCetiTools#547": {
    "id": "TauCetiTools#547",
