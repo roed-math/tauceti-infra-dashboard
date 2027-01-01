@@ -1,5 +1,5 @@
 {
- "updated": "2027-01-01T14:26:02Z",
+ "updated": "2027-01-01T16:55:07Z",
  "prs": {
   "TauCeti#66401": {
    "id": "TauCeti#66401",
@@ -1088,7 +1088,7 @@
   },
   "TauCetiWorker#1393": {
    "id": "TauCetiWorker#1393",
-   "head": "396d8cf6c72a2eb79ab351023821ca113c696808",
+   "head": "340219ebf44953e1def70631b7bd41a3f69b644a",
    "verdict": "pass",
    "by": "Claude Opus 5.6",
    "what": "A pull request description carries a \"Quality pass\" report that reviewers check against the code. Agents repairing a pull request (`fix` rounds) would now update that report after the repair has been verified and pushed, not before. Only the two `fix` prompts and their test change.",
@@ -1121,7 +1121,8 @@
     }
    ],
    "depends_on": [],
-   "limits": "The branch conflicts with `main` in `tests/prompt_wrapper_paths.py`, where both sides changed neighbouring lines. Keeping both resolves it, and that test file passes on the merged result. CI passed at this head except for a cancelled macOS job. The test checks the order of phrases in the prompt, not what an agent does; no real repair round was run."
+   "limits": "The author has since merged `main` and resolved the earlier conflict without changing the PR's own diff; the analysis was made before that merge. The test checks the order of phrases in the prompt, not what an agent does; no real repair round was run.",
+   "judged_head": "396d8cf6c72a2eb79ab351023821ca113c696808"
   },
   "TauCetiWorker#1427": {
    "id": "TauCetiWorker#1427",
