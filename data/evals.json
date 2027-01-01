@@ -1,5 +1,5 @@
 {
- "updated": "2027-01-01T03:33:42Z",
+ "updated": "2027-01-01T03:35:02Z",
  "prs": {
   "TauCetiWorker#1471": {
    "id": "TauCetiWorker#1471",
@@ -516,6 +516,143 @@
    "depends_on": [],
    "limits": "Not checked: a `verify` of the full library with a real build, a real worker round, and the author's run counts. The real Lean runs used a three-module library.",
    "review_url": "https://github.com/TauCetiProject/TauCetiTools/pull/548#pullrequestreview-6580810941"
+  },
+  "TauCetiWebsite#87": {
+   "id": "TauCetiWebsite#87",
+   "head": "0d1efebdd2be19a3c138e9e9eb355aab97623ef4",
+   "verdict": "pass",
+   "by": "Claude Opus 5.6",
+   "what": "Adds the first part of a second way to draw the Atlas map, with the graphics card (WebGL2) instead of SVG. It is used only when `#renderer=gl` is added to the address; everybody else keeps the SVG map. So far it draws only the background: the grid of rings and sectors, faint stars, and each area's tint and outline.",
+   "upsides": [
+    "Visitors who do not add the flag see no change. The comparison of the old and new site in the browser shows no difference.",
+    "A failure does not leave a broken page. Where WebGL2 is missing, its context is lost for good, or forced colours are on, the page goes back to SVG and keeps the camera, the selection and the age of each pull request's star. I ran the 21 browser checks at this commit with software rendering and all passed, including the lost context.",
+    "It lets the series be reviewed in pieces. Export already works through a hidden SVG map: in a trial the export from the WebGL page had the same length as the one from the SVG page.",
+    "The point found in the first review (faded stars coming back when SVG takes over) is fixed and tested."
+   ],
+   "downsides": [
+    {
+     "text": "The site now has two drawing programs for one map. The new one has about 1,700 lines already, before names, roadmaps, links, clicks and keyboard. Until the series is finished or dropped, a change to how the map looks or moves may have to be made twice.",
+     "weight": "moderate",
+     "fix": "Agree on what the WebGL map must achieve to become the default, and remove it if the series stops. An earlier review comment proposes measuring startup, smoothness and memory use."
+    },
+    {
+     "text": "Neither this pull request nor TauCetiWebsite#70, the first of the series, says what the WebGL map is meant to gain, and there are no measurements against the SVG map.",
+     "weight": "moderate",
+     "fix": "Ask for the goal and a first measurement before the larger parts of the series. The author plans the measurements before anyone proposes changing the default."
+    },
+    {
+     "text": "With the flag the map is nearly empty and takes no clicks or keys, and the page does not say that this is unfinished. The flag is also kept in links copied from such a page.",
+     "weight": "minor",
+     "fix": "Show a short notice while the WebGL map is incomplete."
+    },
+    {
+     "text": "Every visitor downloads about 120 KB more script (38 KB compressed) that is not used without the flag. That is small next to the page itself, which is several megabytes.",
+     "weight": "minor",
+     "fix": "Load the WebGL part only when it is asked for, once it has grown."
+    }
+   ],
+   "worth_it": "yes",
+   "judgement": "Fine to merge as an experiment behind a flag: it is isolated, falls back properly, and changes nothing for normal visitors. The real decision is about the series. It commits the project to a second renderer of considerable size, and the reason for it is not written down. That does not need to hold up this first step, but it is worth settling before the next, larger ones.",
+   "open_issues": [
+    {
+     "who": "roed-math",
+     "text": "CI does not run the browser check of the switch from WebGL back to SVG (`validate_gl_browser.py`); it runs only the unit tests without a browser. The author will add it in the next pull request of the series.",
+     "url": "https://github.com/TauCetiProject/TauCetiWebsite/pull/87#issuecomment-8209582298",
+     "blocking": false
+    }
+   ],
+   "depends_on": [],
+   "limits": "Browser checks were run in headless Chromium with software rendering, on a page built without the roadmaps proposed in open pull requests. No real graphics card, other browser, phone or printed page was tried. The comparison of old and new site for SVG visitors is CI's short run (4 sequences) and the author's full run, not repeated here."
+  },
+  "TauCetiWorker#1210": {
+   "id": "TauCetiWorker#1210",
+   "head": "d3b02139e4c5b93787f1604c028a13e875b2f813",
+   "verdict": "pass",
+   "by": "Claude Opus 5.6",
+   "what": "Turns two fixed waiting times of the worker's disk cleanup into settings, for people who run workers on hosts with little space. One is how long a worker is left alone after its private build store was cleared (12 hours), the other how old an unused copy of the Tau Ceti source, kept for the Mathlib overlap scan, must be before it is deleted (24 hours). The defaults stay the same.",
+   "upsides": [
+    "Hosts with little disk space can clean up sooner without changing the code.",
+    "Nothing changes for anybody who does not set them. Negative numbers and text that is not a number are logged, and the default is used.",
+    "The protections stay in place: the current source copy and copies in use by a running process are never deleted, whatever the setting.",
+    "Small and tested. Both affected test files pass with this change merged into current main."
+   ],
+   "downsides": [
+    {
+     "text": "The 12-hour setting does not work the way the description says. On a host with the hourly cleanup timer installed, the cleanup reads its settings from the environment in which the timer was installed, so an entry in a worker's `env` table has no effect, and no message says so.",
+     "weight": "minor",
+     "fix": "Say in `docs/workers.md` that the variable must be set when the cleanup service is installed, and that it applies to the whole host."
+    },
+    {
+     "text": "With a short wait, the cleanup tends to pick the same worker again and again: it always takes the one whose build tree is oldest. That worker then refills its store each time.",
+     "weight": "minor",
+     "fix": "Mention this in the documentation, or prefer the worker that was cleared longest ago."
+    },
+    {
+     "text": "Two more settings in an already long list. The source copies are shared by all workers on a host, so the shortest time set by any of them applies to all.",
+     "weight": "minor",
+     "fix": ""
+    }
+   ],
+   "worth_it": "yes",
+   "judgement": "A harmless and useful small change for hosts with little space, with the old behaviour as the default. The downsides are limited to people who use the settings, and one or two sentences of documentation would deal with them.",
+   "open_issues": [
+    {
+     "who": "Claude Opus 5.6",
+     "text": "The description says that persistent workers can set both variables in their `env` table. For `TAUCETI_CACHE_RECLAIM_COOLDOWN_HOURS` this has no effect where the cleanup timer is installed, and the documentation does not say where to set it.",
+     "url": "https://github.com/TauCetiProject/TauCetiWorker/pull/1210",
+     "blocking": false
+    }
+   ],
+   "depends_on": [],
+   "limits": "The point about the cleanup timer comes from reading the code, not from an installed timer. No real cleanup was run on a full disk. The macOS check on this commit did not run because no machine was available."
+  },
+  "TauCetiWorker#1340": {
+   "id": "TauCetiWorker#1340",
+   "head": "46ecc2eed1a4529b807d06c4d58cda064ee4c8e6",
+   "verdict": "pass",
+   "by": "Claude Opus 5.6",
+   "what": "Before a round on a worker's own host, the worker copies the host's shared Mathlib build into its private Lake store (the folder where Lake looks for finished build outputs). Lake then finds every Mathlib module there and no longer copies Mathlib into the round's temporary layer. It concerns workers that use the shared Mathlib build, each time they meet a new Mathlib version.",
+   "upsides": [
+    "Saves about 6 GB of temporary disk space and writing per worker for each new Mathlib version, by the author's measurement on one host. Without it, Lake changes the permissions of each Mathlib file once, and that makes the system copy the whole file.",
+    "The effect is real with Lake itself. On a small test package with Lean 4.37.0 and 4.38.0-rc2 (the version Tau Ceti uses now), Lake touched all 21 outputs of the dependency without this change and none with it. The records written were the same as Lake's own, and rebuilding a changed module afterwards worked.",
+    "Both problems from the first review are fixed: removing an old Mathlib version can no longer break the current one, and a rebuild no longer tries to write into the read-only shared build.",
+    "If the copying fails, the round goes on and Lake behaves as before. Nothing happens on hosts without the shared build or with Lake's artifact cache off."
+   ],
+   "downsides": [
+    {
+     "text": "Each worker still keeps its own full copy of Mathlib, about 7 GB per version, as before. The first version of this change used links and would have saved that too, but links were unsafe. Copies of old versions stay until the store is cleared, normally after three days.",
+     "weight": "moderate",
+     "fix": "Where the file system supports it, make the copies share disk blocks with the original (reflinks). They would then cost almost nothing and stay independent."
+    },
+    {
+     "text": "The worker now writes Lake's internal store format itself (file names, record layout, version number). If a future Lake changes the format, the seeding could stop helping without anyone noticing, since the tests only imitate Lake.",
+     "weight": "minor",
+     "fix": "Add a small test that runs a real `lake build` on a tiny package, and log it when Lake still saves Mathlib files after seeding."
+    },
+    {
+     "text": "All Mathlib modules are copied before the round's own preparation starts (about 30 seconds on the author's host), including modules Tau Ceti does not use and in rounds that then stop for another reason.",
+     "weight": "minor",
+     "fix": ""
+    }
+   ],
+   "worth_it": "yes",
+   "judgement": "A good change. It removes a wasteful copy that the project's own documentation lists as a known problem, it is limited to one place, and it fails safely. The gain is smaller than the description suggests, because the permanent 7 GB per worker remains. The changes-requested review of 20 December still stands on GitHub, but both of its points are fixed at this head.",
+   "open_issues": [
+    {
+     "who": "Claude Opus 5.6",
+     "text": "The pull request's description still explains the first version: symbolic links, why they were chosen, and what happens when they dangle. The code now makes copies. It should be corrected so that the record is right.",
+     "url": "https://github.com/TauCetiProject/TauCetiWorker/pull/1340",
+     "blocking": false
+    },
+    {
+     "who": "Claude Opus 5.6",
+     "text": "One new test (`test_p2_lake_save_chmod_succeeds_while_the_pool_is_read_only`) fails instead of being skipped on a machine that has `bwrap` but does not allow user namespaces.",
+     "url": "https://github.com/TauCetiProject/TauCetiWorker/pull/1340",
+     "blocking": false
+    }
+   ],
+   "depends_on": [],
+   "limits": "Not tried with a real Mathlib build or in a live round; the disk savings and the 30 seconds are the author's figures, and the live measurement was made with an earlier, link-based version. The test that needs a read-only mount could not run in the test environment. The other seeding tests and the pruning tests pass on current main with this change merged; 26 of the 92 shared-Mathlib tests were skipped there. The macOS check on this commit did not run because no machine was available."
   },
   "TauCetiWorker#1427": {
    "id": "TauCetiWorker#1427",
