@@ -1,5 +1,5 @@
 {
- "updated": "2027-01-01T06:35:10Z",
+ "updated": "2027-01-01T07:36:00Z",
  "prs": {
   "TauCeti#66401": {
    "id": "TauCeti#66401",
@@ -925,31 +925,32 @@
   },
   "TauCetiWorker#1299": {
    "id": "TauCetiWorker#1299",
-   "head": "feb0de38fec5460b092e276f67cb49e1f474eb2a",
-   "verdict": "changes",
+   "head": "d2580914f5026e05f0e927f5c8e12976289f619a",
+   "verdict": "pass",
    "by": "Claude Opus 5.6",
    "what": "Adds `--agent pi`, so that someone running a worker can have it write and repair Tau Ceti pull requests with any model set up in their own Pi command-line agent, for example DeepSeek on a private endpoint. It is opt-in, runs only on the host (not in the Bubble sandbox), and does authoring and repair but not reviews.",
    "upsides": [
     "Opens the worker to contributors who have a model the built-in agents do not cover. Issue 1292, which this closes, came from someone who could not use DeepSeek because the existing route needs a personal wrapper script that is not publicly available.",
     "Nobody else is affected: Pi has to be chosen by name with a provider, a model and a list of tasks, automatic selection never picks it, and the other agents' settings came out unchanged in the tests.",
     "It works with the real program. Pi 1.12.0, and the older 0.73.1, were run through the worker against a local test endpoint. They received exactly the chosen model and prompt, and errors were noticed even when Pi itself reported success.",
+    "A provider outage no longer counts against a pull request. With six kinds of provider and five kinds of outage, every failed round without any work was given back, while permanent errors such as a bad key, and failures after work had started, still counted.",
     "Pull requests and commits name the model and thinking level used, in the format already used for the other agents."
    ],
    "downsides": [
     {
-     "text": "When the model provider is down, the failed round still counts as a repair attempt on the pull request for most kinds of provider, among them Pi's built-in Anthropic, OpenAI, Google and Mistral ones. After three such rounds the worker closes the operator's own pull request, saying three repairs failed, although no model looked at it. The latest commit fixed this for providers with an OpenAI-compatible chat endpoint (such as DeepSeek) on current Pi, and for a Pi that cannot start.",
-     "weight": "serious",
-     "fix": "Use the event Pi sends when it gives up retrying, instead of matching the error text. A trial of this handled every outage tested, on both Pi versions, and permanent errors such as a bad key still counted."
+     "text": "The project now follows another outside program that changes quickly. The worker interprets Pi's event stream and error messages, and the tests use a stand-in for Pi, so a change in Pi would not show up in CI.",
+     "weight": "moderate",
+     "fix": "Try a real Pi against a local test endpoint now and then, for example when a new major version comes out."
     },
     {
-     "text": "A worker normally runs with its own home directory, so Pi finds its settings only if the operator first exports `PI_CODING_AGENT_DIR`. The other agents' logins are copied automatically. Forgetting the export now gives a clear message and does not count against the pull request until 20 failed rounds, but no work gets done.",
+     "text": "When the operator's quota at the provider runs out, or Pi's own retries are turned off, failed rounds still count as repair attempts for most kinds of provider. After three, the worker closes the operator's own pull request, although no model looked at it. The branch is kept. An expired key has the same effect for every agent today.",
+     "weight": "minor",
+     "fix": "Read the error status from all of Pi's message formats. The review gives a small change that was tried with real Pi."
+    },
+    {
+     "text": "A worker normally runs with its own home directory, so Pi finds its settings only if the operator first exports `PI_CODING_AGENT_DIR`. The other agents' logins are copied automatically. Forgetting the export gives a clear message and does not count against the pull request until 20 failed rounds, but no work gets done.",
      "weight": "minor",
      "fix": "Use the operator's `~/.pi/agent` when the variable is not set, or refuse to start."
-    },
-    {
-     "text": "The project now follows another outside program that changes quickly. The worker interprets Pi's event stream and error messages, and the tests use a stand-in for Pi, so a change in Pi would not show up in CI. The remaining bug is an example: the stand-in prints only one of Pi's error formats.",
-     "weight": "moderate",
-     "fix": "Rely on Pi's events rather than its wording, and try a real Pi against a local test endpoint now and then."
     },
     {
      "text": "There is no spending limit or cost record for these runs, and any model can be used, including weak ones whose pull requests then take review capacity. Kiro, Grok and the OpenRouter agents are also run without pacing.",
@@ -957,19 +958,25 @@
      "fix": "Leave it opt-in, and watch the results of the first pull requests marked `Pi (...)`."
     }
    ],
-   "worth_it": "yes, with changes",
-   "judgement": "A good idea: it answers a real request, lets more people contribute with the models they have, and stays out of the way of everyone else. The latest commit fixed three of the four problems found earlier. What remains is that a short outage at most kinds of provider can still close good pull requests, and there is a small, tested way to fix it. After that, the remaining cost is keeping up with Pi's changes, which is acceptable for an optional agent.",
+   "worth_it": "yes",
+   "judgement": "A good idea: it answers a real request, lets more people contribute with the models they have, and stays out of the way of everyone else. The problems found in earlier reviews are fixed, including the serious one, that a short provider outage could close good pull requests. What remains is small and can follow later. The lasting cost is keeping up with Pi's changes, which is acceptable for an optional agent.",
    "open_issues": [
     {
      "who": "roed-math",
-     "text": "Provider outages (errors 503, 429, 529) still use up a pull request's repair attempts unless the provider uses the `openai-completions` format on current Pi; after three, the worker closes the operator's own pull request. Reproduced with real Pi.",
-     "url": "https://github.com/TauCetiProject/TauCetiWorker/pull/1299#pullrequestreview-6581574514",
-     "blocking": true
+     "text": "A used-up quota (error 429 that Pi does not retry) or an error 529 without any text still counts as a repair attempt for most kinds of provider.",
+     "url": "https://github.com/TauCetiProject/TauCetiWorker/pull/1299#pullrequestreview-6581894819",
+     "blocking": false
+    },
+    {
+     "who": "roed-math",
+     "text": "On current Pi, a permanent error such as a bad key is not counted in a round where it follows a retried outage. The effect is limited by the cap of 20.",
+     "url": "https://github.com/TauCetiProject/TauCetiWorker/pull/1299#pullrequestreview-6581894819",
+     "blocking": false
     }
    ],
    "depends_on": [],
    "limits": "Tried with Pi 1.12.0 and 0.73.1 against a local test endpoint only: no paid provider, no real round on GitHub, and not the Bedrock, Vertex or Codex-login providers. CI passes, including macOS. Fourteen modules of the full test suite fail in the test environment, and the same modules fail there without this change. The open TauCetiWorker#1462 conflicts with this branch, so whichever merges second needs a rebase.",
-   "review_url": "https://github.com/TauCetiProject/TauCetiWorker/pull/1299#pullrequestreview-6581574514"
+   "review_url": "https://github.com/TauCetiProject/TauCetiWorker/pull/1299#pullrequestreview-6581894819"
   },
   "TauCetiWorker#1340": {
    "id": "TauCetiWorker#1340",
