@@ -1,5 +1,5 @@
 {
- "updated": "2027-01-01T03:29:40Z",
+ "updated": "2027-01-01T03:31:39Z",
  "prs": {
   "TauCetiWorker#1471": {
    "id": "TauCetiWorker#1471",
@@ -520,6 +520,84 @@
    "depends_on": [],
    "limits": "Not checked: a live model following the new text, a Bubble container, and a full authoring round with Lean. The trial's numbers are the author's and were not recomputed. Two test modules that read the prompts gave no local result: `repair_pressure` cannot run in the review sandbox and `queue_repair_task` hit a time limit. Both are covered by the green CI.",
    "review_url": "https://github.com/TauCetiProject/TauCetiWorker/pull/1455#pullrequestreview-6580849739"
+  },
+  "TauCetiWorker#1456": {
+   "id": "TauCetiWorker#1456",
+   "head": "901b4a23b3bc993eb60a9e13f8ce9cec4120f0ac",
+   "verdict": "pass",
+   "by": "Claude Opus 5.6",
+   "what": "A few Tau Ceti files need 7 to 10 GiB of memory each to compile, and on small machines several of them can start together and exhaust the memory. This change keeps a list of six such files and lets only one of them compile at a time on machines with less than about 55 GiB, such as GitHub's 16 GiB runners; the merge queue's per-module time limit is adjusted so that the waiting does not count as compile time.",
+   "upsides": [
+    "Addresses a real loss: the author reports that worker machines on 16 GiB runners died several times in December. In the author's measurements on such runners, four or six of these files at once ended the build with today's script and finished with this change.",
+    "Machines with more memory behave as before. By the documented 112 GiB memory ceiling, that includes the host that runs the queue's repair workers.",
+    "The lock sits on the compiler file itself, so it also works between separate sandboxes, creates no files, and ends with the compiler however it stops.",
+    "It cannot block a build for good: a file that waits 20 minutes for the same compiler starts anyway.",
+    "Both problems from the earlier reviews are fixed. In a build with real Lake and Lean, the waiting no longer reached the queue's stored module times or its single-module measurements."
+   ],
+   "downsides": [
+    {
+     "text": "The reason for the change is going away in the library. `TauCeti#76769`, merged on 31 December, cut one of the six files from 8.95 to 1.78 GiB. Four open library PRs report cutting four more to between 1.3 and 3.6 GiB: `TauCeti#75351`, `TauCeti#76793`, `TauCeti#77546` and `TauCeti#76000`. If all four merge, one huge file is left, and within one build it then has nothing to take turns with.",
+     "weight": "moderate",
+     "fix": "See first whether those four PRs merge soon. If this is merged now, remove the outdated entry and state when an entry should be dropped."
+    },
+    {
+     "text": "The list of files is kept by hand. A new huge file is not protected until someone measures it and adds it, and a file that has become small keeps waiting for nothing. One entry went out of date a day after the list was measured.",
+     "weight": "moderate",
+     "fix": "Generate the list from a regular memory measurement, or have a check report entries that are out of date."
+    },
+    {
+     "text": "On small machines the queue's limit on slower modules stops working for the listed files, because their times are no longer recorded. No queue worker appears to run on such a machine today.",
+     "weight": "minor",
+     "fix": "Record the waiting time per file and subtract it, if a queue worker ever runs on a small machine."
+    },
+    {
+     "text": "A waiting file occupies one of the build's job slots, so other files can be held up while the huge ones run in turn. The author measured 45 to 50 s extra for two files.",
+     "weight": "minor",
+     "fix": ""
+    },
+    {
+     "text": "It ties the compiler script and the queue's timing code together through a shared lock and an environment variable, which later changes to either must respect.",
+     "weight": "minor",
+     "fix": ""
+    }
+   ],
+   "worth_it": "unclear",
+   "judgement": "The code now does what it says, and it is safe to merge: machines with enough memory are unaffected, and small ones are better off than today. Whether it is still worth having depends on timing. If the four library PRs merge within days, most of the benefit disappears and the project keeps a lock, a list and special cases in the queue for very little. If they stall, or if new huge files are expected, it is a reasonable protection for small runners and its downsides are acceptable, once the outdated entry is removed.",
+   "open_issues": [
+    {
+     "who": "roed-math",
+     "text": "The list still names `Conway/Two/Order`, which a library change merged on 31 December made small. It now waits behind the huge files for nothing.",
+     "url": "https://github.com/TauCetiProject/TauCetiWorker/pull/1456#pullrequestreview-6580864939",
+     "blocking": false
+    },
+    {
+     "who": "roed-math",
+     "text": "If the queue cannot take the lock but the compiler script can, for example with an unofficial Lean version, the waiting is again counted as compile time in a single-module measurement.",
+     "url": "https://github.com/TauCetiProject/TauCetiWorker/pull/1456#pullrequestreview-6580864939",
+     "blocking": false
+    },
+    {
+     "who": "roed-math",
+     "text": "Waiting files can still start together in two rare cases: when the compiler they wait for runs in another sandbox and the whole wait passes 20 minutes, or when one compiler keeps the lock for more than 20 minutes. This is no worse than today.",
+     "url": "https://github.com/TauCetiProject/TauCetiWorker/pull/1456#pullrequestreview-6580864939",
+     "blocking": false
+    },
+    {
+     "who": "roed-math",
+     "text": "The new test for machines with enough memory passes only because its measurement is stopped after 60 seconds. It shows little and adds a minute to each test run.",
+     "url": "https://github.com/TauCetiProject/TauCetiWorker/pull/1456#pullrequestreview-6580864939",
+     "blocking": false
+    },
+    {
+     "who": "roed-math",
+     "text": "`docs/queue/repair-task.md` still says that every large green build adds all its module times to the history.",
+     "url": "https://github.com/TauCetiProject/TauCetiWorker/pull/1456#pullrequestreview-6580864939",
+     "blocking": false
+    }
+   ],
+   "depends_on": [],
+   "limits": "The huge files were not compiled and the memory figures were not measured again; they come from this PR and from the library PRs. The queue's own sandbox, real memory-limited groups, network file systems and Fleet guests were not tested. Fleet keeps its own copy of the script, which this change does not touch. That the queue's host has a 112 GiB ceiling is taken from the documentation.",
+   "review_url": "https://github.com/TauCetiProject/TauCetiWorker/pull/1456#pullrequestreview-6580864939"
   },
   "TauCetiWorker#1459": {
    "id": "TauCetiWorker#1459",
