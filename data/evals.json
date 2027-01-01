@@ -1,5 +1,5 @@
 {
- "updated": "2027-01-01T03:19:28Z",
+ "updated": "2027-01-01T03:21:36Z",
  "prs": {
   "TauCetiWorker#1471": {
    "id": "TauCetiWorker#1471",
@@ -586,6 +586,71 @@
    "depends_on": [],
    "limits": "Round counts come from a simulated clock with fixed round lengths, not from a live worker. No live agent, Bubble or forge round was run, and the settings of the worker in the original report are not known.",
    "review_url": "https://github.com/TauCetiProject/TauCetiWorker/pull/1467#pullrequestreview-6580786970"
+  },
+  "TauCetiWorker#1468": {
+   "id": "TauCetiWorker#1468",
+   "head": "a4fbe51945590daacae25a6593b4eac7ba2d0500",
+   "verdict": "changes",
+   "by": "Claude Opus 5.6",
+   "what": "A new merge-queue setting, off by default. After a batch lands, the queue fixes the membership of the batch after next within about a minute, although work on that batch cannot start until the next one is prepared, usually more than an hour later. With the setting on, that batch keeps taking newly approved PRs until then, provided they share no file with the work ahead of them.",
+   "upsides": [
+    "Shortens the time from approval to landing for PRs approved in that window, by letting them join one batch earlier. The author estimates 45 minutes on average over all PRs, and a median of 6.75 instead of 7.7 hours; as the code stands the gain would be smaller (see the blocking issue).",
+    "It costs no extra builds or repair work in the normal case: in a test with a conflict resolution in progress, late PRs were carried onto its result and nothing had to be resolved twice.",
+    "Off by default and easy to reverse. With it off nothing changes, and a PR the rule refuses goes to the following batch, exactly as now. Two counters show how many PRs were taken and refused."
+   ],
+   "downsides": [
+    {
+     "text": "The gain is overstated. PRs made on a `main` newer than the one the waiting batch started from are in practice all refused, which is 44% of the PRs approved in the window. About 40% of all of them would be taken, not the 75% the author assumed.",
+     "weight": "moderate",
+     "fix": "Insert only the PR's own changes while the batch is held open, or document the limit and redo the estimate."
+    },
+    {
+     "text": "One more special case in the sealing and insertion rules, which already have several that interact (conflict work ahead of time, handoff, emergency batches, the control-file lane). Whoever changes those rules has to keep this one in mind.",
+     "weight": "moderate",
+     "fix": "Add tests for the normal production state: the batch ahead already rebased, and a conflict resolution in progress on the batch held open. Remove the setting if a trial does not show the gain."
+    },
+    {
+     "text": "The first batch after switching it on will be larger than usual, and so slower to prepare and check.",
+     "weight": "minor",
+     "fix": "Switch it on at a quiet time."
+    },
+    {
+     "text": "In rare cases a late PR can still conflict with the batch ahead and cost a second conflict resolution: when a directory is renamed, or when an emergency batch runs during the window.",
+     "weight": "minor",
+     "fix": "Test the actual replay onto the batch ahead as well as the file lists, and keep the rule on while an emergency batch is the head."
+    }
+   ],
+   "worth_it": "yes, with changes",
+   "judgement": "The idea is sound: the early seal turns PRs away for a median of about 80 minutes and gains nothing in the normal production setup. The change is small, off by default, and falls back to today's behaviour when in doubt, so merging it is low risk. In its present form it delivers clearly less than the description promises, because PRs on a recent `main` are in practice always refused. That should be fixed, or the promise corrected, before anyone decides to switch it on; the added rule is then worth its upkeep.",
+   "open_issues": [
+    {
+     "who": "roed-math",
+     "text": "A late PR made on a `main` newer than the waiting batch's base is refused even if it shares no file with any batch: the commit built for it also carries what landed in between, which the overlap check then counts. That is 44% of late PRs on the public queue data.",
+     "url": "https://github.com/TauCetiProject/TauCetiWorker/pull/1468#discussion_r5114428605",
+     "blocking": true
+    },
+    {
+     "who": "roed-math",
+     "text": "While an emergency or control-lane batch is the head, the batch stays open but the overlap rule is not applied.",
+     "url": "https://github.com/TauCetiProject/TauCetiWorker/pull/1468#discussion_r5114428609",
+     "blocking": false
+    },
+    {
+     "who": "roed-math",
+     "text": "A directory rename in the late PR or in the batch ahead passes the file check and then conflicts.",
+     "url": "https://github.com/TauCetiProject/TauCetiWorker/pull/1468#discussion_r5114428610",
+     "blocking": false
+    },
+    {
+     "who": "roed-math",
+     "text": "The comment and documentation say the batch's preparation always needs the next batch as the head; that is only so with `pre_rebase_enabled` on, as it is in production.",
+     "url": "https://github.com/TauCetiProject/TauCetiWorker/pull/1468#pullrequestreview-6580826532",
+     "blocking": false
+    }
+   ],
+   "depends_on": [],
+   "limits": "The controller was not run on real queue data: the percentages come from file lists and Git merges over 41 past windows. The author's 45-minute average was not recomputed. Forgejo PRs and source-candidate CI were only read, not tested.",
+   "review_url": "https://github.com/TauCetiProject/TauCetiWorker/pull/1468#pullrequestreview-6580826532"
   },
   "TauCetiWorker#1469": {
    "id": "TauCetiWorker#1469",
