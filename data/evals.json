@@ -1,5 +1,5 @@
 {
- "updated": "2027-01-01T03:25:41Z",
+ "updated": "2027-01-01T03:27:52Z",
  "prs": {
   "TauCetiWorker#1471": {
    "id": "TauCetiWorker#1471",
@@ -123,6 +123,163 @@
    "depends_on": [],
    "limits": "Not checked: a real cache save and restore on GitHub, real event delivery, the worker's side of a repair, and the timing and replay figures in the description. That another job on `main` can store a cache entry this job would restore follows from GitHub's cache rules; it was not tried on the live repository.",
    "review_url": "https://github.com/TauCetiProject/TauCeti/pull/74076#pullrequestreview-6580771265"
+  },
+  "TauCetiCI#110": {
+   "id": "TauCetiCI#110",
+   "head": "e61b9e634228e2b2ad592e1878f8fc470180894c",
+   "verdict": "pass",
+   "by": "Claude Opus 5.6",
+   "what": "The live CI service publishes a public JSON summary of jobs. This adds a section, `pool_activity.fleet_pr`, that splits TauCeti PR builds on our own machines into the ordinary queue and the priority queue, with for each: running, waiting, waiting at least 1, 4 and 6 hours, oldest wait, and starts in the last hour.",
+   "upsides": [
+    "Answers a question the current numbers cannot: whether ordinary builds still start while priority builds hold the machines. That happened in December, when ordinary builds waited over 6 hours, and the open `TauCetiFleet#338` limits priority runners because of it; these counts would show whether that limit works.",
+    "Uses only data the service already has: no extra GitHub requests, and the queries read existing indexes.",
+    "Says when it is incomplete (`partial`), so a failed refresh does not look like an empty queue.",
+    "Also repairs stored job records: a late completion message without runner details no longer erases the fact that the job ran, or which queue it asked for."
+   ],
+   "downsides": [
+    {
+     "text": "Nothing displays it yet. The website's CI page and the Fleet command line tool read the surrounding section and ignore the new field, so for now it can only be seen in the raw JSON.",
+     "weight": "moderate",
+     "fix": "Follow with a small change to the CI page or to `tauceti-fleet status` that shows the two queues side by side."
+    },
+    {
+     "text": "Builds started by hand or by a bot for a PR are left out, although they wait in the same two queues. On 31 December that was 26 of 1,037 waiting runs, so the ordinary numbers are nearly right; but the recovery builds for Mathlib bumps and lint repairs, which use the priority queue when it is switched on, are started this way and never appear.",
+     "weight": "minor",
+     "fix": "Also count runs whose trigger is `workflow_dispatch`, or say in the README that they are excluded."
+    },
+    {
+     "text": "About 120 more lines, and the two queue labels are now also written into this service. If the labels are renamed, the builds move to `unknown` or vanish from the counts without an error.",
+     "weight": "minor",
+     "fix": ""
+    }
+   ],
+   "worth_it": "yes",
+   "judgement": "Yes. The question is real and current, the cost at run time is small, and the change is well tested. It brings little until something shows the numbers, so it is worth asking for that follow-up when merging. Merging alone changes nothing: the service is deployed by hand, and one deployment can cover this and `TauCetiCI#113`.",
+   "open_issues": [
+    {
+     "who": "roed-math",
+     "text": "Builds of PRs started by `workflow_dispatch` are not counted in either queue, because `fleetSnapshot` keeps only runs with trigger `pr`. Confirmed with the PR's own code: a dispatched build asking for the priority label adds nothing to `priority`. The README says \"pull request\" jobs, which does not make this clear. Found in this evaluation; not posted on the PR.",
+     "url": "https://github.com/TauCetiProject/TauCetiCI/pull/110",
+     "blocking": false
+    }
+   ],
+   "depends_on": [],
+   "limits": "All 268 service tests, the type check and the build pass at this head, and also with the four open TauCetiCI PRs merged together. Not deployed and not tried under production load. Whether the priority queue is switched on at the moment could not be read."
+  },
+  "TauCetiCI#111": {
+   "id": "TauCetiCI#111",
+   "head": "eed486ca81ab5a8b9d67387d6f20ee119cdaa533",
+   "verdict": "pass",
+   "by": "Claude Opus 5.6",
+   "what": "Since mid-November, GitHub names the main build job `pr-build / sandboxed-build` instead of `sandboxed-build`. The historical CI report and the merge queue replay looked for the old name only; they now accept both.",
+   "upsides": [
+    "Without it, the next rebuild of the historical report would silently leave out every build since the rename and present old failure rates as current.",
+    "Small, and the accepted names are in one place. Similar job names from other workflows are still excluded.",
+    "The failure rate is now computed once and passed on, where the report used to compute it a second time with a copy of the same query.",
+    "No effect on existing data: the full report rebuilt from the archive is identical before and after."
+   ],
+   "downsides": [
+    {
+     "text": "It has no effect yet. The archive ends on 28 October, before the rename, and contains no build with the new name; the collection and publishing workflows now only run by hand and have not run since.",
+     "weight": "minor",
+     "fix": "Run a backfill and then the publish workflow if the historical report is still wanted."
+    },
+    {
+     "text": "It lets newer builds into a calculation that does not fit them. Since 19 November, audits and lints are separate steps, and the section on batching PR builds counts them as time outside the sandbox. On 12 recent builds that gives 74% outside instead of 52%, which makes the shared part of a build look larger than it is.",
+     "weight": "minor",
+     "fix": "In `batched_pr_builds`, count every step whose name contains `under bwrap` as inside the sandbox."
+    }
+   ],
+   "worth_it": "yes",
+   "judgement": "Yes. It is a small correction that any future historical report needs, and it changes nothing today. The batching estimate should be adjusted before someone relies on a rebuilt report, which can be a separate change.",
+   "open_issues": [
+    {
+     "who": "roed-math",
+     "text": "`batched_pr_builds` in `analysis/report.py` treats only the step named `Build exact candidate` as inside the sandbox, so for builds made since 19 November the audit and lint steps are counted as outside. The rule is older than this PR, but before it these builds were not read at all. Found in this evaluation; not posted on the PR.",
+     "url": "https://github.com/TauCetiProject/TauCetiCI/pull/111",
+     "blocking": false
+    }
+   ],
+   "depends_on": [],
+   "limits": "All 141 Python tests pass at this head. The database was rebuilt from the full archive and the report compared with the one from `main`. No newer records were collected, so a real report over builds with the new name was not produced."
+  },
+  "TauCetiCI#112": {
+   "id": "TauCetiCI#112",
+   "head": "b4e087b0729f1f8dd73ea86f11f8bda374cbf382",
+   "verdict": "pass",
+   "by": "Claude Opus 5.6",
+   "what": "Adds a command, `python -m analysis.runner_loss`, for the people who run our build machines. Given saved GitHub job pages, it lists builds that failed because the machine lost contact with GitHub, grouped by machine, and marks moments when at least three went down within two minutes.",
+   "upsides": [
+    "Finds machine faults that look like unrelated PR failures. In the author's December data, one machine accounts for 124 of 144 lost builds, in nine bursts.",
+    "The result holds on real data: run on the job pages from the night of 28 to 29 December, it gives exactly the last two bursts in the PR's table, 12 and 13 builds.",
+    "Cannot disturb anything: a separate command that nothing calls, offline by default, with a fixed limit on GitHub requests when lookups are allowed.",
+    "Careful about what it does not know: missing evidence is counted as unknown, and it takes no action on machines or PRs."
+   ],
+   "downsides": [
+    {
+     "text": "It is work to use. Someone must list the runs, download their job pages, and fetch the failure notes separately, or allow one request per failed job; without those notes every failure is reported as unknown. Since nothing runs it, the next bad machine is found only if somebody thinks of looking.",
+     "weight": "moderate",
+     "fix": "If it proves useful, run it once a day on the previous day's failures, or move the same rule into Fleet's own alerts."
+    },
+    {
+     "text": "It compares GitHub's message word for word. If GitHub rewords it, the report shows zero losses, not unknown ones. The same sentence is also written out in TauCetiTools (`ci_recovery.py`), so both must be changed together.",
+     "weight": "minor",
+     "fix": "Count failed Fleet jobs whose note mentions a lost runner in other words as unknown."
+    },
+    {
+     "text": "The two accepted build job names are written out again here, while `TauCetiCI#111` puts them in `analysis/build_jobs.py`.",
+     "weight": "minor",
+     "fix": "Once both are merged, import the shared list."
+    }
+   ],
+   "worth_it": "yes",
+   "judgement": "Yes, as a diagnostic tool: it is isolated, harmless, and has already pointed at one machine that needs attention. Its lasting value depends on someone using it regularly, and the faster restart of affected builds is already handled separately by the merged `TauCetiTools#538`. The finding about that machine matters more than the merge and should reach whoever runs it.",
+   "open_issues": [],
+   "depends_on": [],
+   "limits": "All 146 Python tests pass at this head. The real-data check used 30 failed runs and their saved failure notes; the author's full December sample and the built-in lookup through `gh` were not run."
+  },
+  "TauCetiCI#113": {
+   "id": "TauCetiCI#113",
+   "head": "ee196e993668c08f81f5dbffd465d834604fdc06",
+   "verdict": "pass",
+   "by": "Claude Opus 5.6",
+   "what": "TauCetiCI uses the log collector from TauCetiTools at a fixed commit. This moves that commit from October to one on `main` from 30 December, and gives the live CI service the same rules, so a failed style lint, environment lint or module check is labelled as such instead of `other`.",
+   "upsides": [
+    "Failure statistics name the real cause again. Since 19 November these checks are separate steps that the old rules did not know.",
+    "The live service and the collector agree: no difference in 10,404 comparisons over all 289 names in the current TauCetiTools workflows.",
+    "All seven workflows and the README now name one commit, and that commit is on `main` instead of on a PR branch.",
+    "Safe for existing data: the database rebuilt from the full archive is identical with both commits."
+   ],
+   "downsides": [
+    {
+     "text": "The same rules are still kept twice, in Python and in TypeScript, and the collector's commit in eight places. Each renamed or new build step needs a change in both repositories, and until then its failures are labelled `other`.",
+     "weight": "minor",
+     "fix": "Add a check in TauCetiTools that lists the steps of `pr-build.yml` that no rule recognises."
+    },
+    {
+     "text": "Merging alone does not change the live page: the service is deployed by hand. Failures already labelled there keep their old label.",
+     "weight": "minor",
+     "fix": "Deploy once after merging this and `TauCetiCI#110`."
+    }
+   ],
+   "worth_it": "yes",
+   "judgement": "Yes. It is overdue upkeep with a clear benefit and no effect on stored data. The findings from both earlier reviews are fixed at this head, including the case where a style failure was labelled as a Lean error. It can be merged first; the other three open TauCetiCI PRs pass their tests on top of it.",
+   "open_issues": [
+    {
+     "who": "roed-math",
+     "text": "The policy rule added to `failure.ts` names the step `Reject option overrides and heartbeat instrumentation`, but TauCetiTools renamed that step to `Reject option overrides and metaprogramming (allow local macros)`. Failures there are labelled `other` by both classifiers. The collector had this gap already, so the fix belongs in TauCetiTools first. Found in this evaluation; not posted on the PR.",
+     "url": "https://github.com/TauCetiProject/TauCetiCI/pull/113",
+     "blocking": false
+    },
+    {
+     "who": "roed-math",
+     "text": "One part of the first review's first finding was left as it is, and the author's reply says so: the saved log excerpt still drops some messages, such as \"line has 105 characters\". The label is now right, but the stored excerpt does not show why the check failed.",
+     "url": "https://github.com/TauCetiProject/TauCetiCI/pull/113#discussion_r5094883971",
+     "blocking": false
+    }
+   ],
+   "depends_on": [],
+   "limits": "All 139 Python tests and 263 service tests pass at this head. No collection or publishing workflow was run and nothing was deployed."
   },
   "TauCetiReview#302": {
    "id": "TauCetiReview#302",
@@ -266,6 +423,54 @@
    "depends_on": [],
    "limits": "Not checked: a `verify` of the full library with a real build, a real worker round, and the author's run counts. The real Lean runs used a three-module library.",
    "review_url": "https://github.com/TauCetiProject/TauCetiTools/pull/548#pullrequestreview-6580810941"
+  },
+  "TauCetiWorker#1455": {
+   "id": "TauCetiWorker#1455",
+   "head": "d83e23d2f9111fa22fe4fb0ef74eaf801b71e687",
+   "verdict": "pass",
+   "by": "Claude Opus 5.6",
+   "what": "Agents that write new TauCeti proofs get one more step in their prompt. Before the final checks, they have a fresh subagent, which knows nothing of their reasoning, read the finished change against seven review rubrics, and then fix what it finds. If their command-line tool cannot start a subagent, they do a second read themselves.",
+   "upsides": [
+    "It targets a real cost: each red rubric in the first AI review leads to a repair round and another review.",
+    "The author's trial of a similar reader (169 pull requests from one account) had on average 2.6 red rubrics in the first review instead of 3.6, and 2.5 repair rounds instead of 2.9. Placement and documentation improved most.",
+    "Only prompt text and a test change. The step comes before the quality pass and the build, so anything the reader causes to be edited is still checked.",
+    "The agent's closing report says whether a second reader ran, so the effect can be measured later from the round logs."
+   ],
+   "downsides": [
+    {
+     "text": "The trial tested something else: a separate session started by a script, with its own longer instructions, read-only tools, a hard time limit and a helper program. The effect of this version, a subagent started by the author's own session, is unknown.",
+     "weight": "moderate",
+     "fix": "After merging, compare red rubrics in first reviews for rounds with and without a reader, using the line in the closing report, and remove the step if it does not help."
+    },
+    {
+     "text": "Every authored pull request costs one more agent run. It reads the rubrics (about 43 kB) and all changed files, and may take about 8 to 12 minutes. Whether the saved repair rounds pay for this was not measured.",
+     "weight": "minor",
+     "fix": "Measure it together with the effect. If the cost matters, ask for a cheaper model for the reader."
+    },
+    {
+     "text": "The rules (read only, exactly one reader, the time limit) are requests to the model; the worker does not enforce them. Whether Kiro, Antigravity, Grok and the OpenRouter models can start a subagent is not known. Without one, the step is only a second read by the author, which the trial does not cover.",
+     "weight": "minor",
+     "fix": ""
+    },
+    {
+     "text": "The authoring prompt, already long, grows by about 3 kB (18 %), and the same text must be kept in two files.",
+     "weight": "minor",
+     "fix": ""
+    }
+   ],
+   "worth_it": "yes",
+   "judgement": "Yes, as an experiment that is cheap to undo. A reader without the author's context is a sensible answer to findings the author overlooks, and the trial supports the idea, though not this exact form. The extra cost per pull request is acceptable if it saves even part of a repair round. The main condition is that someone looks at the numbers after a week or two; otherwise the step stays in the prompt without proof that it helps.",
+   "open_issues": [
+    {
+     "who": "roed-math",
+     "text": "The prompt tells the author to wait up to about 12 minutes for the reader and not to edit while it runs, but not what to do if it is still running after that. Read literally, an agent could keep waiting until the round ends. This concerns tools with asynchronous subagents, such as Codex. One added sentence fixes it.",
+     "url": "https://github.com/TauCetiProject/TauCetiWorker/pull/1455#discussion_r5114449655",
+     "blocking": false
+    }
+   ],
+   "depends_on": [],
+   "limits": "Not checked: a live model following the new text, a Bubble container, and a full authoring round with Lean. The trial's numbers are the author's and were not recomputed. Two test modules that read the prompts gave no local result: `repair_pressure` cannot run in the review sandbox and `queue_repair_task` hit a time limit. Both are covered by the green CI.",
+   "review_url": "https://github.com/TauCetiProject/TauCetiWorker/pull/1455#pullrequestreview-6580849739"
   },
   "TauCetiWorker#1459": {
    "id": "TauCetiWorker#1459",
