@@ -1,5 +1,5 @@
 {
- "updated": "2027-01-01T03:23:36Z",
+ "updated": "2027-01-01T03:25:22Z",
  "prs": {
   "TauCetiWorker#1471": {
    "id": "TauCetiWorker#1471",
@@ -835,6 +835,132 @@
    "depends_on": [],
    "limits": "Not tested against a real Forgejo or its front proxy; HTTP answers came from a local test server with Git 2.53. Some related test suites could not run locally and rely on the project's CI, which passes.",
    "review_url": "https://github.com/TauCetiProject/TauCetiWorker/pull/1473#pullrequestreview-6580779089"
+  },
+  "TauCetiWorker#673": {
+   "id": "TauCetiWorker#673",
+   "head": "677b542af80985bc96ef06a2bc58a91edd372f53",
+   "verdict": "pass",
+   "by": "Claude Opus 5.6",
+   "what": "Workers started with the same `TAUCETI_SHARED_ATTEMPTS_DIR` count their repair attempts (`fix`, `fix-ci`, `rebase`, `bump`, `lint-repair`) together, so a pull request gets one budget from all of them instead of one from each. Fleet has set this variable on its hosts by default since `TauCetiFleet#213`, so the change takes effect there without further configuration.",
+   "upsides": [
+    "It stops a real waste. `TauCetiFleet#213` reports 10 to 12 rebase rounds on each of three pull requests where the budget is 3, because every worker of the host started its own count.",
+    "A pull request no agent can repair is given up after one budget, and an owned one is closed then, instead of occupying worker after worker.",
+    "It errs towards leaving a pull request open: only attempts that have ended count towards closing it, and a counter that cannot be read stops attempts instead of reading as zero.",
+    "Workers without the variable keep their own counters and behave as before."
+   ],
+   "downsides": [
+    {
+     "text": "Merging it is a rollout, although the description reads as opt-in. Each Fleet host starts sharing when it next installs Worker `main` and restarts its worker manager. The shared counters start empty, so pull requests already given up get one fresh budget each.",
+     "weight": "moderate",
+     "fix": "Tell the host operators. To try it on one host first, set `--env TAUCETI_SHARED_ATTEMPTS_DIR=` (empty) on the others."
+    },
+    {
+     "text": "It adds a small concurrency protocol (a lock, budget generations, separate counts of started and ended attempts, undo after failed writes), about 480 lines in `survey.py`. Seven rounds of requested changes since 8 December mostly found one more ordering or failure that broke it, so later edits to this code will be risky.",
+     "weight": "moderate",
+     "fix": "Add the random-schedule check that the author describes, but did not include, to the test suite. Later, move the counters into a module of their own."
+    },
+    {
+     "text": "Each pull request gets fewer attempts in total. On a host that runs several models, the first ones may use up the budget before a stronger one tries, and an owned pull request is then closed.",
+     "weight": "minor",
+     "fix": "Acceptable: this is the purpose of the change, and the branch is kept. Raise the budget constants if good pull requests turn out to be closed."
+    },
+    {
+     "text": "An attempt whose worker was stopped stays counted but never counts as ended. If it was the last one, the pull request gets no more repairs at that head, no automatic closure and no `budget-spent` record, until the head moves or someone resets the counter. Until now another worker's own budget covered this.",
+     "weight": "minor",
+     "fix": "Let such an attempt expire once the round time limit has passed. Meanwhile `tauceti status` counts the pull request as past its budget, and repository housekeeping closes one left `awaiting-author` without activity for 9 days."
+    },
+    {
+     "text": "The allowance for provider outages (20 refunded attempts per pull request and stage, never reset) is shared too. In a test with 8 workers, 23 outage rounds on one pull request used up its `fix` budget without an agent ever running; with separate counters it took 177.",
+     "weight": "minor",
+     "fix": "Keep this one allowance per worker, or reset it after an attempt that did run."
+    }
+   ],
+   "worth_it": "yes",
+   "judgement": "A good idea, and ready to merge. Budgets that multiply with the number of workers do not do their job, and the waste has been seen in practice. The price is delicate code, but its failures keep a pull request open rather than close it, and it has been tested unusually hard. Merge it before `TauCetiWorker#877`, which touches the same code and has to be adapted to shared budgets; the other order would reopen a change that took seven rounds to approve.",
+   "open_issues": [
+    {
+     "who": "CBirkbeck",
+     "text": "An attempt cut off by a hard kill, or by a disk that keeps failing, stays counted until someone resets the counter. This is documented and accepted in the approval.",
+     "url": "https://github.com/TauCetiProject/TauCetiWorker/pull/673#pullrequestreview-6574856945",
+     "blocking": false
+    },
+    {
+     "who": "roed-math",
+     "text": "The shared outage allowance runs out faster the more workers a host has, after which attempts that never ran count as used.",
+     "url": "https://github.com/TauCetiProject/TauCetiWorker/pull/673",
+     "blocking": false
+    },
+    {
+     "who": "roed-math",
+     "text": "The description does not say that Fleet already sets the variable by default, so merging turns sharing on there.",
+     "url": "https://github.com/TauCetiProject/TauCetiWorker/pull/673",
+     "blocking": false
+    }
+   ],
+   "depends_on": [],
+   "limits": "CI is green at this head, which is 24 commits behind `main`. Merged with current `main` locally, 24 test modules around the changed code pass, and 400 random schedules of three workers with refunds, resets and killed workers broke no rule. No live host, no directory shared by several users and no macOS run was tried; the full test suite was not rerun."
+  },
+  "TauCetiWorker#877": {
+   "id": "TauCetiWorker#877",
+   "head": "87cc3bab53c7138edfd11a0978c7ab20b4b38388",
+   "verdict": "pass",
+   "by": "Claude Opus 5.6",
+   "what": "A worker closes its own pull request when CI stays red after the repair budget is spent. The last `fix-ci` attempt must merge current `main` and push even if CI stays red; the pull request is closed only if that pushed head fails with the same CI verdict as before. GitHub only; the branch is kept.",
+   "upsides": [
+    "Pull requests whose CI cannot be repaired stop counting against the author's `--max-open-prs` limit sooner, so the worker can go on to new work.",
+    "It is careful: infrastructure failures, a different failure, a re-run in progress, a changed base branch, someone else's push and hold labels all leave the pull request open.",
+    "It follows the narrower rule that `kim-em` asked for, and uses the closing code that spent `fix` and `rebase` budgets already share."
+   ],
+   "downsides": [
+    {
+     "text": "The gain is limited. Repository housekeeping already closes a pull request that has been red for 9 days. On 31 December, 123 of 2,980 open pull requests were red with one of the two verdicts this rule accepts and had no hold label; 12 of them had been red for 7 days or more, none for 14. So it mainly saves about a week.",
+     "weight": "moderate",
+     "fix": "If speed is all that is wanted, lowering `CI_FAILED_DAYS` in TauCeti's `housekeeping.yml` is a one-line alternative. It covers every author, but without checking the cause."
+    },
+    {
+     "text": "It is not ready for the shared budgets of `TauCetiWorker#673`. Merging both gives a conflict in `work_units.py`, but `survey.py` merges silently and still counts attempts that have not ended. The record of the last attempt also stays with one worker. In tests of the combined code, a pull request was offered for closure on every survey and never closed, another was closed on the evidence of an earlier attempt, and only the worker that made the last attempt could close one.",
+     "weight": "moderate",
+     "fix": "Merge `TauCetiWorker#673` first. Then count only ended attempts here, keep the record in the shared directory, and let any worker's later attempt clear it."
+    },
+    {
+     "text": "It adds about 400 lines for a rare action, and it recognises the two verdicts by the wording of CI's status text in TauCetiTools. If that wording changes, closure stops. That is the safe direction, but only a log line would show it.",
+     "weight": "moderate",
+     "fix": "Define the two texts once in TauCetiTools and use them in both places, or add a test that compares them."
+    },
+    {
+     "text": "\"The same failure\" means the same broad verdict. If the last attempt repairs one Lean error and CI then stops at another, the pull request is closed with the comment that the build still fails the same way.",
+     "weight": "minor",
+     "fix": "Word the comment as \"CI still fails\" and link the failing run. Comparing the failing file would be stricter."
+    },
+    {
+     "text": "Requiring the last attempt to merge `main` adds little evidence. PR CI already builds each pushed head merged with the `main` of that moment, so any push gives the same test. The requirement costs a special instruction that overrides several rules of the `fix-ci` prompt, a check that the head contains `main`, and a deliberate red build.",
+     "weight": "minor",
+     "fix": "Ask `kim-em`, who requested it, whether any push by the last attempt would do. An empty re-run commit when the agent has no repair would then suffice."
+    }
+   ],
+   "worth_it": "yes, with changes",
+   "judgement": "A reasonable idea with a modest benefit. The rule is strict enough that a wrong closure is unlikely, and a closed pull request keeps its branch. The code is correct on today's `main`, but Fleet hosts will share budgets once `TauCetiWorker#673` is merged, and there it needs the adaptation described above. Worth finishing if that stays small; if it grows, shortening the 9-day housekeeping rule would give most of the benefit.",
+   "open_issues": [
+    {
+     "who": "roed-math",
+     "text": "Once `TauCetiWorker#673` is merged, the survey, the final budget check and the record of the last attempt have to follow shared budgets, with tests using two workers.",
+     "url": "https://github.com/TauCetiProject/TauCetiWorker/pull/877",
+     "blocking": true
+    },
+    {
+     "who": "roed-math",
+     "text": "`kim-em`, who asked for the narrower rule, has not commented since 5 December: neither on whether Forgejo support can follow separately nor on the three restrictions added to that rule since.",
+     "url": "https://github.com/TauCetiProject/TauCetiWorker/pull/877#issuecomment-7471988789",
+     "blocking": false
+    }
+   ],
+   "depends_on": [
+    {
+     "ref": "TauCetiWorker#673",
+     "why": "both change the same budget checks; that one is approved, and this one has to be adapted to it"
+    }
+   ],
+   "limits": "CI is green at this head, which is 237 commits behind `main`. Merged with current `main` locally there is no conflict, and 16 test modules around the change pass. The combination with `TauCetiWorker#673` was tested with a minimal conflict resolution, so details depend on how it is really resolved. No live closure was tried. The counts of red pull requests include authors whose workers would not use this rule."
   }
  }
 }
