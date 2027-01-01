@@ -1,5 +1,5 @@
 {
- "updated": "2027-01-01T12:43:37Z",
+ "updated": "2027-01-01T13:18:04Z",
  "prs": {
   "TauCeti#66401": {
    "id": "TauCeti#66401",
@@ -401,6 +401,60 @@
    "depends_on": [],
    "limits": "OpenAI's pages show only current prices. That each model had the same price on its release date rests on third-party reports and on the changelog listing no later change. No live Codex review was run; the costs were checked by replaying the token counts of the 22 archived reviews. Codex reports no cache writes for them, so the real API price could be somewhat higher.",
    "review_url": "https://github.com/TauCetiProject/TauCetiReview/pull/305#pullrequestreview-6580872649"
+  },
+  "TauCetiReviewSite#1482": {
+   "id": "TauCetiReviewSite#1482",
+   "head": "7d364126d0f4d9c665356b913271fa797574996d",
+   "verdict": "pass",
+   "by": "Claude Opus 5.6",
+   "what": "The review site is rebuilt by a job called Follow: when new Tau Ceti docs go live, it extracts a dataset of the library in twelve parts, publishes it, and then updates the site. Until now the site was updated only if every part of the extraction ended well, even when a part that failed was extracted again and the dataset was published. With this change Follow goes by whether the dataset was published.",
+   "upsides": [
+    "It fixes a real failure that has happened three times in a week. On 2026-12-27, 2026-12-30 and 2027-01-01 the dataset was published but the site was not updated with it until something else rebuilt the site: another event, the next dataset, or a person.",
+    "It also covers other causes of the same problem: a failed cache job, which was the cause on 2026-12-27, and a time limit reached on the optional server.",
+    "It is small: one output and four conditions. Nothing is deployed for a dataset that was not published, and a run cancelled by hand still stops."
+   ],
+   "downsides": [
+    {
+     "text": "The fix depends on a GitHub feature that two open bug reports say does not work. Public runs from December 2026, one of them with the same kind of timeout, show that it works now. Should it break again, Follow would publish datasets and never update the site, without an error.",
+     "weight": "minor",
+     "fix": "Let the four jobs also run when the whole dataset workflow succeeded, as they do today. Then the normal case does not depend on that feature."
+    },
+    {
+     "text": "It removes one cause, not the general weakness: if the site build itself fails after a new dataset, the next Follow run still sees nothing new and does not try again. The site then waits for another event to rebuild it.",
+     "weight": "minor",
+     "fix": "In a later change, let Follow compare the dataset the site shows with the newest published one, and rebuild when the site is behind."
+    },
+    {
+     "text": "A Follow run in which a part timed out is still shown as cancelled on GitHub, although the site was updated.",
+     "weight": "minor",
+     "fix": ""
+    }
+   ],
+   "worth_it": "yes",
+   "judgement": "This is a good change: a small fix for a failure that keeps happening and that someone has to notice and repair by hand. The open question in its description, whether GitHub really provides the value it relies on after a timeout, is answered by public runs of other projects. The remaining points are small and can follow later. It does not address why parts of the extraction run out of time, and the description says so.",
+   "open_issues": [
+    {
+     "who": "Claude Opus 5.6",
+     "text": "The new output also says published after a dry run, which publishes nothing. This only matters when Follow is started by hand on a branch, and the same jobs run there today.",
+     "url": "https://github.com/TauCetiProject/TauCetiReviewSite/pull/1482#pullrequestreview-6583539850",
+     "blocking": false
+    },
+    {
+     "who": "Claude Opus 5.6",
+     "text": "The test checks that the three terms of the new condition are present, not how they are joined. A mistake there that stops all deployments would pass.",
+     "url": "https://github.com/TauCetiProject/TauCetiReviewSite/pull/1482#pullrequestreview-6583539850",
+     "blocking": false
+    },
+    {
+     "who": "Claude Opus 5.6",
+     "text": "Two comments, in `dataset.yml` and in the test file, still describe the old behaviour.",
+     "url": "https://github.com/TauCetiProject/TauCetiReviewSite/pull/1482#pullrequestreview-6583539850",
+     "blocking": false
+    }
+   ],
+   "depends_on": [],
+   "limits": "The workflows were not run. The conditions were evaluated with GitHub's own expression library for 14 ways the extraction can end, and GitHub's behaviour after a timeout was taken from its documentation and from public runs of other projects.",
+   "review_url": "https://github.com/TauCetiProject/TauCetiReviewSite/pull/1482#pullrequestreview-6583539850"
   },
   "TauCetiRoadmap#10320": {
    "id": "TauCetiRoadmap#10320",
