@@ -1,39 +1,6 @@
 {
- "updated": "2027-01-01T04:09:45Z",
+ "updated": "2027-01-01T04:11:40Z",
  "prs": {
-  "TauCetiTools#547": {
-   "id": "TauCetiTools#547",
-   "head": "3eb5502023a4ff9f7523a8a64d4341c0466eeadf",
-   "verdict": "pass",
-   "by": "Claude Opus 5.6",
-   "what": "The GitHub-state service keeps a copy of every PR, and each recorded change to a PR makes the PR-status job check that PR again. This change stops the service from recording a change when a PR's labels are the same and only their order or storage format differs.",
-   "upsides": [
-    "Removes needless PR-status checks. The author measured 34 of 863 recorded PR changes in one hour (about 4%) as being only this.",
-    "A direct read of a PR that overlaps with a label event is accepted when both agree on the labels, where before it was thrown away and repeated. That saves some GitHub API reads.",
-    "Real label changes are still recorded: adding, removing, renaming, or removing and adding back. Tests cover these on both database backends.",
-    "Small: about ten lines of code, no migration, and no wave of changes when it is deployed."
-   ],
-   "downsides": [
-    {
-     "text": "GitHub sends each label in a webhook as a whole object of about 300 bytes. Until now the next inventory (every few minutes) cut these down to the name; now they stay. Over time the list of open PRs that workers download (the survey) could grow from about 5 MB to at most 7 MB of JSON. Nothing breaks at that size, and compressed it is only about 4% larger.",
-     "weight": "minor",
-     "fix": "Store only the label's name when a webhook arrives. It is a two-line change, suggested in the review and tried on this head."
-    }
-   ],
-   "worth_it": "yes",
-   "judgement": "Yes. It fixes a real source of repeated work at the right place, and every code path that stores a PR goes through it. The saving is modest, but the change is small and I found no reader that depends on label order or on anything except the name. The larger survey is acceptable, and the two-line fix would remove that cost; it can go in here or in a later PR.",
-   "open_issues": [
-    {
-     "who": "roed-math",
-     "text": "Whole label objects from webhooks now stay in stored rows and survey replies; storing only the name would avoid the growth.",
-     "url": "https://github.com/TauCetiProject/TauCetiTools/pull/547#discussion_r5114358096",
-     "blocking": false
-    }
-   ],
-   "depends_on": [],
-   "limits": "The author's 34 of 863 measurement was not reproduced. PostgreSQL tests were checked from the CI log, not run separately. The survey growth is a calculated upper limit from today's public data. Merging alone changes nothing: the service has to be deployed, and I found no workflow in the repository that does that.",
-   "review_url": "https://github.com/TauCetiProject/TauCetiTools/pull/547#pullrequestreview-6580747425"
-  },
   "TauCeti#66401": {
    "id": "TauCeti#66401",
    "head": "efb1923db742424103775f841e0c04103abc8499",
@@ -724,6 +691,39 @@
    ],
    "depends_on": [],
    "limits": "All 279 PR-status tests pass at this head and merged with today's `main` of TauCetiTools, which has since gained the import-repair code. The run figures come from public logs of TauCeti. Not checked: the change running against the live service, and how much run time it saves."
+  },
+  "TauCetiTools#547": {
+   "id": "TauCetiTools#547",
+   "head": "50c5b0cbf7f9eb7a451b4af41507270abd876798",
+   "verdict": "pass",
+   "by": "Claude Opus 5.6",
+   "what": "The GitHub-state service keeps a copy of every PR, and each recorded change to a PR makes the PR-status job check that PR again. This change stops the service from recording a change when a PR's labels are the same and only their order or storage format differs. It also stores only the name of each label.",
+   "upsides": [
+    "Removes needless PR-status checks. The author measured 34 of 863 recorded PR changes in one hour (about 4%) as being only this.",
+    "A direct read of a PR that overlaps with a label event is accepted when both agree on the labels, where before it was thrown away and repeated. That saves some GitHub API reads.",
+    "Real label changes are still recorded: adding, removing, renaming, or removing and adding back. Tests cover these on both database backends.",
+    "Small: about a dozen lines of code, no migration, and no wave of changes when it is deployed."
+   ],
+   "downsides": [],
+   "worth_it": "yes",
+   "judgement": "Yes. It fixes a real source of repeated work at the right place, and every code path that stores a PR goes through it. The saving is modest, but so is the change, and I found no reader that depends on label order or on anything except the name. The one cost found in the first review, a slowly growing list of open PRs for workers to download, is gone in this version.",
+   "open_issues": [
+    {
+     "who": "roed-math",
+     "text": "PRs already stored with full label details keep them through later label events, although the description says they go when the labels change. The effect is small and does not grow; a one-line change would clear them.",
+     "url": "https://github.com/TauCetiProject/TauCetiTools/pull/547#discussion_r5114597927",
+     "blocking": false
+    },
+    {
+     "who": "roed-math",
+     "text": "The changed test file does not load on some Node versions, such as Ubuntu's packaged Node 22, because it imports a TypeScript file directly. CI uses Node 24, where it works.",
+     "url": "https://github.com/TauCetiProject/TauCetiTools/pull/547#discussion_r5114597930",
+     "blocking": false
+    }
+   ],
+   "depends_on": [],
+   "limits": "The author's 34 of 863 measurement was not reproduced. PostgreSQL tests were checked from the CI log, not run separately. The red `package` check comes from a test on `main` that this PR does not touch (fix: TauCetiTools#549). Merging alone changes nothing: the service has to be deployed, and I found no workflow in the repository that does that.",
+   "review_url": "https://github.com/TauCetiProject/TauCetiTools/pull/547#pullrequestreview-6581015011"
   },
   "TauCetiTools#548": {
    "id": "TauCetiTools#548",
