@@ -1,6 +1,39 @@
 {
- "updated": "2027-01-01T04:01:09Z",
+ "updated": "2027-01-01T04:09:45Z",
  "prs": {
+  "TauCetiTools#547": {
+   "id": "TauCetiTools#547",
+   "head": "3eb5502023a4ff9f7523a8a64d4341c0466eeadf",
+   "verdict": "pass",
+   "by": "Claude Opus 5.6",
+   "what": "The GitHub-state service keeps a copy of every PR, and each recorded change to a PR makes the PR-status job check that PR again. This change stops the service from recording a change when a PR's labels are the same and only their order or storage format differs.",
+   "upsides": [
+    "Removes needless PR-status checks. The author measured 34 of 863 recorded PR changes in one hour (about 4%) as being only this.",
+    "A direct read of a PR that overlaps with a label event is accepted when both agree on the labels, where before it was thrown away and repeated. That saves some GitHub API reads.",
+    "Real label changes are still recorded: adding, removing, renaming, or removing and adding back. Tests cover these on both database backends.",
+    "Small: about ten lines of code, no migration, and no wave of changes when it is deployed."
+   ],
+   "downsides": [
+    {
+     "text": "GitHub sends each label in a webhook as a whole object of about 300 bytes. Until now the next inventory (every few minutes) cut these down to the name; now they stay. Over time the list of open PRs that workers download (the survey) could grow from about 5 MB to at most 7 MB of JSON. Nothing breaks at that size, and compressed it is only about 4% larger.",
+     "weight": "minor",
+     "fix": "Store only the label's name when a webhook arrives. It is a two-line change, suggested in the review and tried on this head."
+    }
+   ],
+   "worth_it": "yes",
+   "judgement": "Yes. It fixes a real source of repeated work at the right place, and every code path that stores a PR goes through it. The saving is modest, but the change is small and I found no reader that depends on label order or on anything except the name. The larger survey is acceptable, and the two-line fix would remove that cost; it can go in here or in a later PR.",
+   "open_issues": [
+    {
+     "who": "roed-math",
+     "text": "Whole label objects from webhooks now stay in stored rows and survey replies; storing only the name would avoid the growth.",
+     "url": "https://github.com/TauCetiProject/TauCetiTools/pull/547#discussion_r5114358096",
+     "blocking": false
+    }
+   ],
+   "depends_on": [],
+   "limits": "The author's 34 of 863 measurement was not reproduced. PostgreSQL tests were checked from the CI log, not run separately. The survey growth is a calculated upper limit from today's public data. Merging alone changes nothing: the service has to be deployed, and I found no workflow in the repository that does that.",
+   "review_url": "https://github.com/TauCetiProject/TauCetiTools/pull/547#pullrequestreview-6580747425"
+  },
   "TauCeti#66401": {
    "id": "TauCeti#66401",
    "head": "efb1923db742424103775f841e0c04103abc8499",
@@ -691,39 +724,6 @@
    ],
    "depends_on": [],
    "limits": "All 279 PR-status tests pass at this head and merged with today's `main` of TauCetiTools, which has since gained the import-repair code. The run figures come from public logs of TauCeti. Not checked: the change running against the live service, and how much run time it saves."
-  },
-  "TauCetiTools#547": {
-   "id": "TauCetiTools#547",
-   "head": "3eb5502023a4ff9f7523a8a64d4341c0466eeadf",
-   "verdict": "pass",
-   "by": "Claude Opus 5.6",
-   "what": "The GitHub-state service keeps a copy of every PR, and each recorded change to a PR makes the PR-status job check that PR again. This change stops the service from recording a change when a PR's labels are the same and only their order or storage format differs.",
-   "upsides": [
-    "Removes needless PR-status checks. The author measured 34 of 863 recorded PR changes in one hour (about 4%) as being only this.",
-    "A direct read of a PR that overlaps with a label event is accepted when both agree on the labels, where before it was thrown away and repeated. That saves some GitHub API reads.",
-    "Real label changes are still recorded: adding, removing, renaming, or removing and adding back. Tests cover these on both database backends.",
-    "Small: about ten lines of code, no migration, and no wave of changes when it is deployed."
-   ],
-   "downsides": [
-    {
-     "text": "GitHub sends each label in a webhook as a whole object of about 300 bytes. Until now the next inventory (every few minutes) cut these down to the name; now they stay. Over time the list of open PRs that workers download (the survey) could grow from about 5 MB to at most 7 MB of JSON. Nothing breaks at that size, and compressed it is only about 4% larger.",
-     "weight": "minor",
-     "fix": "Store only the label's name when a webhook arrives. It is a two-line change, suggested in the review and tried on this head."
-    }
-   ],
-   "worth_it": "yes",
-   "judgement": "Yes. It fixes a real source of repeated work at the right place, and every code path that stores a PR goes through it. The saving is modest, but the change is small and I found no reader that depends on label order or on anything except the name. The larger survey is acceptable, and the two-line fix would remove that cost; it can go in here or in a later PR.",
-   "open_issues": [
-    {
-     "who": "roed-math",
-     "text": "Whole label objects from webhooks now stay in stored rows and survey replies; storing only the name would avoid the growth.",
-     "url": "https://github.com/TauCetiProject/TauCetiTools/pull/547#discussion_r5114358096",
-     "blocking": false
-    }
-   ],
-   "depends_on": [],
-   "limits": "The author's 34 of 863 measurement was not reproduced. PostgreSQL tests were checked from the CI log, not run separately. The survey growth is a calculated upper limit from today's public data. Merging alone changes nothing: the service has to be deployed, and I found no workflow in the repository that does that.",
-   "review_url": "https://github.com/TauCetiProject/TauCetiTools/pull/547#pullrequestreview-6580747425"
   },
   "TauCetiTools#548": {
    "id": "TauCetiTools#548",
@@ -2029,20 +2029,20 @@
   },
   "TauCetiWorker#1471": {
    "id": "TauCetiWorker#1471",
-   "head": "17f61d3d5d4ec439c5ee3c299b9be7d01ba16428",
+   "head": "3c868fc57290de3f0fe646a8c8c1211bdbc488f1",
    "verdict": "pass",
    "by": "Claude Opus 5.6",
-   "what": "After a repair or authoring round on a host, the worker logs which files the round committed. If the round stops in the middle of a `git rebase`, the log now says so instead of listing files the round never committed.",
+   "what": "After a repair or authoring round on a host, the worker logs which files the round committed. If a repair round stops in the middle of rebasing a pull request onto main, the log now says so instead of listing files the round never committed.",
    "upsides": [
-    "The log no longer credits a round with files it did not commit. This was a non-blocking finding in the review of TauCetiWorker#1444, which introduced the current way of working out the list.",
-    "Contained: one function that only writes log lines. It cannot fail a round or change what is pushed.",
-    "The tests run real Git through the worker's own dispatch code for both rebase methods, and now also cover `TAUCETI_BASE_BRANCH` set to a branch other than main, which no test of this log did before."
+    "The log no longer credits such a round with files it did not commit. This was a non-blocking finding in the review of TauCetiWorker#1444, which introduced the current way of working out the list.",
+    "Contained: one function that only writes log lines. It cannot fail a round or change what is pushed. In every other kind of round tried, the log is the same as on main.",
+    "The tests run real Git through the worker's own dispatch code for both rebase methods, and removing any one of the new conditions fails a test. They now also cover `TAUCETI_BASE_BRANCH` set to a branch other than main."
    ],
    "downsides": [
     {
-     "text": "Some rounds that did finish get the \"still in progress\" note instead of their file list, which main prints correctly. This now needs an unusual sequence, such as giving up a rebase without `git rebase --abort` while commits were left to replay. No wrong file is listed.",
+     "text": "The note does not appear when a round stops while rebasing its own new commits, such as an authoring round that rebases onto a newer main. The log is then the same as today: it can leave out commits the round made, or name files from another push to the same pull request.",
      "weight": "minor",
-     "fix": "One more condition: list the files whenever `HEAD` contains the commit the round started from. A trial version passed the PR's tests."
+     "fix": "Compare with the commit the rebase started from, which Git records, instead of the commit the round started from. A trial version passed the PR's tests."
     },
     {
      "text": "The check reads Git's own rebase files and has several conditions, in a function that was already long after TauCetiWorker#1444, for a line that only people reading logs use.",
@@ -2051,24 +2051,18 @@
     }
    ],
    "worth_it": "yes",
-   "judgement": "Yes. A log that names files a round never committed misleads whoever is working out why the round failed, and saying that a rebase is unfinished is more useful. The code cannot affect a round's result. The common way of losing a correct list, found in the first review, is fixed; what remains is rare and can be merged as it is.",
+   "judgement": "Yes. A log that names files a round never committed misleads whoever is working out why the round failed, and saying that a rebase is unfinished is more useful. The code cannot affect a round's result, and no case was found where the log is worse than on main. The case it does not reach is rare and can be left or fixed later. Further rounds of review on this log line would bring little.",
    "open_issues": [
     {
      "who": "roed-math",
-     "text": "A round that gives up a rebase with `git reset --hard` while commits were left to replay, and then merges main, gets the note instead of its file list. In clone mode (`TAUCETI_ROUND_WORKTREES=0`) the same happens to a later round that commits on a detached `HEAD` after such a rebase.",
-     "url": "https://github.com/TauCetiProject/TauCetiWorker/pull/1471#discussion_r5114498263",
-     "blocking": false
-    },
-    {
-     "who": "roed-math",
-     "text": "No test fails any more when the check for a detached `HEAD` is removed. The code is right today.",
-     "url": "https://github.com/TauCetiProject/TauCetiWorker/pull/1471#discussion_r5114498274",
+     "text": "An authoring round that stops while rebasing its commits onto a newer main gets no \"still in progress\" note. Neither does a repair round that stops while rebasing onto a newer head of the same pull request; its list also names the other push's files. Main logs the same in both cases.",
+     "url": "https://github.com/TauCetiProject/TauCetiWorker/pull/1471#discussion_r5114591556",
      "blocking": false
     }
    ],
    "depends_on": [],
    "limits": "No real agent, GitHub or Forgejo round was run, and only Git 2.53.0 was used.",
-   "review_url": "https://github.com/TauCetiProject/TauCetiWorker/pull/1471#pullrequestreview-6580903928"
+   "review_url": "https://github.com/TauCetiProject/TauCetiWorker/pull/1471#pullrequestreview-6581007582"
   },
   "TauCetiWorker#1472": {
    "id": "TauCetiWorker#1472",
