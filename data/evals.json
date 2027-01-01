@@ -1,6 +1,43 @@
 {
- "updated": "2027-01-01T03:17:43Z",
+ "updated": "2027-01-01T03:19:28Z",
  "prs": {
+  "TauCetiWorker#1471": {
+   "id": "TauCetiWorker#1471",
+   "head": "a3ee284adfcb98cb5b190ed73e36278989f60566",
+   "verdict": "pass",
+   "by": "Claude Opus 5.6",
+   "what": "After a repair or authoring round on a host, the worker logs which files the round committed. If the round stops in the middle of a `git rebase`, the log now says so instead of listing files the round never committed.",
+   "upsides": [
+    "The log no longer credits a round with files it did not commit. This was a non-blocking finding in the review of TauCetiWorker#1444, which introduced the current way of working out the list.",
+    "Small and contained: about a dozen lines in one function that only writes log lines. It cannot fail a round or change what is pushed.",
+    "The tests run real Git through the worker's own dispatch code for both rebase methods, and now also cover `TAUCETI_BASE_BRANCH` set to a branch other than main, which no test of this log did before."
+   ],
+   "downsides": [
+    {
+     "text": "A round that resolves the last rebase conflict with `git commit`, pushes, and never runs `git rebase --continue` now loses its file list, although the list was correct before. The message it gets instead is true but less useful.",
+     "weight": "minor",
+     "fix": "Show the note only when commits are left to replay or tracked files have uncommitted changes. A trial version of this passed the PR's tests."
+    },
+    {
+     "text": "The function gains one more special case, for a line that only people reading logs use. It was already long after TauCetiWorker#1444.",
+     "weight": "minor",
+     "fix": ""
+    }
+   ],
+   "worth_it": "yes",
+   "judgement": "Yes. A log that names files a round never committed misleads whoever is working out why the round failed, and saying that a rebase is unfinished is more useful. The cost is a few lines in code that cannot affect a round's result. The lost list in the `git commit` case is a fair trade even if it is not fixed, and the fix is short.",
+   "open_issues": [
+    {
+     "who": "roed-math",
+     "text": "A round that finished its rebase with `git commit` and pushed, without `git rebase --continue`, gets the \"still in progress\" note instead of its file list. In clone mode (`TAUCETI_ROUND_WORKTREES=0`) the same can happen in a later round that ends on a detached `HEAD`, because an earlier round's rebase state is not cleared.",
+     "url": "https://github.com/TauCetiProject/TauCetiWorker/pull/1471#discussion_r5114344387",
+     "blocking": false
+    }
+   ],
+   "depends_on": [],
+   "limits": "No real agent, GitHub or Forgejo round was run, and only Git 2.53.0 was used.",
+   "review_url": "https://github.com/TauCetiProject/TauCetiWorker/pull/1471#pullrequestreview-6580732201"
+  },
   "TauCeti#66401": {
    "id": "TauCeti#66401",
    "head": "efb1923db742424103775f841e0c04103abc8499",
@@ -292,6 +329,44 @@
    "limits": "No live Codex and no real forge: a stand-in Codex program gave the refusals, and the fix and review steps were small stubs. That Codex saves the renewed token before the last 401 is read from its source code. The new code for workers that use GitHub and Forgejo together was run with one source only.",
    "review_url": "https://github.com/TauCetiProject/TauCetiWorker/pull/1459#pullrequestreview-6580794879"
   },
+  "TauCetiWorker#1461": {
+   "id": "TauCetiWorker#1461",
+   "head": "0d64f8c1ebe0be0dee0698d02e92cebb6c67c01e",
+   "verdict": "pass",
+   "by": "Claude Opus 5.6",
+   "what": "Codex reports a 5-hour or weekly usage window that nobody has used yet as 0% used with its full length left, and keeps saying so until something is spent. The worker read that as \"no budget yet\" and never sent the request that would start the window; it now treats such a window as idle and starts work.",
+   "upsides": [
+    "Codex workers no longer stop for good on first use, after a quiet gap of more than five hours, or after a weekly limit resets. In a simulation of 21 days, `main` never started a round in any of these cases; with this change work starts at once, or as soon as the weekly limit resets.",
+    "It reuses the idle-window rule that Claude and Antigravity already follow, so the three providers now behave alike.",
+    "The production change is about ten lines in one function. The new tests fail without it and check each part of the condition.",
+    "Codex's own limit flag, a recorded usage-limit refusal and unreadable numbers still stop the worker."
+   ],
+   "downsides": [
+    {
+     "text": "With a pace curve that allows nothing at the start of a window, such as `0:0,10:0,100:100`, `--ignore-quota` no longer runs on an unopened Codex window. Such a worker ran continuously before; now it stops when its 5-hour window lapses, until something else uses the account. The default curve is not affected.",
+     "weight": "minor",
+     "fix": "Say so in `docs/quota.md`. Anyone using that combination can give Codex a curve that does not start with a zero stretch."
+    },
+    {
+     "text": "The rule relies on how an undocumented usage endpoint describes an unopened window. For the weekly window this rests on one public measurement. If the format changes, Codex workers would go back to waiting; they would not overspend.",
+     "weight": "minor",
+     "fix": "Watch one real weekly reset after the merge and confirm that work resumes."
+    }
+   ],
+   "worth_it": "yes",
+   "judgement": "Yes. A Codex worker that stops permanently after a quiet night or a weekly reset is a serious fault for anyone running unattended workers, and the fix is small and follows an existing rule. The one behaviour that gets stricter affects an unusual combination of settings and matches the other providers. If the assumption about the endpoint is wrong, the result is the old waiting, so the risk is low.",
+   "open_issues": [
+    {
+     "who": "roed-math",
+     "text": "`docs/quota.md` does not say how Codex reports an unopened window, or that `--ignore-quota` does not override a zero-start curve there.",
+     "url": "https://github.com/TauCetiProject/TauCetiWorker/pull/1461#pullrequestreview-6580818835",
+     "blocking": false
+    }
+   ],
+   "depends_on": [],
+   "limits": "No live Codex usage request was made, so the weekly format was not confirmed first hand. The driver loop was run against a simulated endpoint with simulated time. Thirteen related test modules were run locally; the full suite passed in CI. Bubble containers and real Codex sessions were not exercised.",
+   "review_url": "https://github.com/TauCetiProject/TauCetiWorker/pull/1461#pullrequestreview-6580818835"
+  },
   "TauCetiWorker#1462": {
    "id": "TauCetiWorker#1462",
    "head": "68822d0e94d8a0397b8fedf667f7e2e771c33ecb",
@@ -553,43 +628,6 @@
    "depends_on": [],
    "limits": "No real review engine or model was run, and the full test suite was not run on a merge with current `main` (the changed test module and five related ones were). The live comparison is a single snapshot.",
    "review_url": "https://github.com/TauCetiProject/TauCetiWorker/pull/1469#pullrequestreview-6580755219"
-  },
-  "TauCetiWorker#1471": {
-   "id": "TauCetiWorker#1471",
-   "head": "a3ee284adfcb98cb5b190ed73e36278989f60566",
-   "verdict": "pass",
-   "by": "Claude Opus 5.6",
-   "what": "After a repair or authoring round on a host, the worker logs which files the round committed. If the round stops in the middle of a `git rebase`, the log now says so instead of listing files the round never committed.",
-   "upsides": [
-    "The log no longer credits a round with files it did not commit. This was a non-blocking finding in the review of TauCetiWorker#1444, which introduced the current way of working out the list.",
-    "Small and contained: about a dozen lines in one function that only writes log lines. It cannot fail a round or change what is pushed.",
-    "The tests run real Git through the worker's own dispatch code for both rebase methods, and now also cover `TAUCETI_BASE_BRANCH` set to a branch other than main, which no test of this log did before."
-   ],
-   "downsides": [
-    {
-     "text": "A round that resolves the last rebase conflict with `git commit`, pushes, and never runs `git rebase --continue` now loses its file list, although the list was correct before. The message it gets instead is true but less useful.",
-     "weight": "minor",
-     "fix": "Show the note only when commits are left to replay or tracked files have uncommitted changes. A trial version of this passed the PR's tests."
-    },
-    {
-     "text": "The function gains one more special case, for a line that only people reading logs use. It was already long after TauCetiWorker#1444.",
-     "weight": "minor",
-     "fix": ""
-    }
-   ],
-   "worth_it": "yes",
-   "judgement": "Yes. A log that names files a round never committed misleads whoever is working out why the round failed, and saying that a rebase is unfinished is more useful. The cost is a few lines in code that cannot affect a round's result. The lost list in the `git commit` case is a fair trade even if it is not fixed, and the fix is short.",
-   "open_issues": [
-    {
-     "who": "roed-math",
-     "text": "A round that finished its rebase with `git commit` and pushed, without `git rebase --continue`, gets the \"still in progress\" note instead of its file list. In clone mode (`TAUCETI_ROUND_WORKTREES=0`) the same can happen in a later round that ends on a detached `HEAD`, because an earlier round's rebase state is not cleared.",
-     "url": "https://github.com/TauCetiProject/TauCetiWorker/pull/1471#discussion_r5114344387",
-     "blocking": false
-    }
-   ],
-   "depends_on": [],
-   "limits": "No real agent, GitHub or Forgejo round was run, and only Git 2.53.0 was used.",
-   "review_url": "https://github.com/TauCetiProject/TauCetiWorker/pull/1471#pullrequestreview-6580732201"
   },
   "TauCetiWorker#1472": {
    "id": "TauCetiWorker#1472",
