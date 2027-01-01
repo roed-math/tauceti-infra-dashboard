@@ -1,5 +1,5 @@
 {
- "updated": "2027-01-01T03:51:37Z",
+ "updated": "2027-01-01T03:51:59Z",
  "prs": {
   "TauCetiWorker#1340": {
    "id": "TauCetiWorker#1340",
@@ -816,6 +816,71 @@
    ],
    "depends_on": [],
    "limits": "Browser checks were run in headless Chromium with software rendering, on a page built without the roadmaps proposed in open pull requests. No real graphics card, other browser, phone or printed page was tried. The comparison of old and new site for SVG visitors is CI's short run (4 sequences) and the author's full run, not repeated here."
+  },
+  "TauCetiWebsite#88": {
+   "id": "TauCetiWebsite#88",
+   "head": "639510d4e6f6ed6b1baa03fded241390a2edf151",
+   "verdict": "pass",
+   "by": "Claude Opus 5.6",
+   "what": "The Atlas (the interactive map on the website) is being given a second way of drawing, with WebGL instead of SVG. This adds a mode to the Atlas's test tool that plays the same mouse and keyboard input on both versions and checks that they behave the same. It changes tests only: visitors see nothing new.",
+   "upsides": [
+    "It gives the WebGL work an objective test: what is under the mouse, Tab order, tooltips, name positions and selection are compared with the present map at every step, instead of by eye.",
+    "It repairs the nightly Atlas check on `main`, whose full comparison stops with an error in the `names` sequence since `TauCetiWebsite#86`. With this branch the full comparison runs through.",
+    "It fixes two timing faults that made the existing Atlas checks fail at random: one in the comparison after a map drag, one in the map query check.",
+    "The tool now has 29 tests of its own that need no browser and run on every pull request."
+   ],
+   "downsides": [
+    {
+     "text": "It is a lot of test code: about 2,500 new lines. The comparison tool itself grows from 1,260 to 2,917 lines. Part of it is a list of accepted differences and tolerances between the two renderers, which someone has to keep honest.",
+     "weight": "moderate",
+     "fix": "Delete the SVG-specific parts once the WebGL map has replaced the SVG one, or if that work is dropped. Report how many accepted differences each run used."
+    },
+    {
+     "text": "The new mode cannot be tried on the real WebGL map yet, because no public version of it can finish a sequence. Its rules for accepted differences were tuned on code that is not public, so reviewers could only test with a stand-in.",
+     "weight": "moderate",
+     "fix": "Repeat the comparison on the first public WebGL map that draws everything, before relying on its result."
+    },
+    {
+     "text": "No CI job runs the new mode in a browser, so it can stop working without anyone noticing.",
+     "weight": "minor",
+     "fix": "Add a short WebGL comparison to the Atlas workflow once the WebGL map can draw. The author has left this for a later pull request."
+    },
+    {
+     "text": "Some steps depend on how fast the machine is. On a busy machine one sequence reported a difference that was not there.",
+     "weight": "minor",
+     "fix": "Stop with \"the page was too slow\" instead of reporting a difference."
+    },
+    {
+     "text": "An optional feature records the SVG side and plays it back to save time. It adds 435 lines and its own ways to go wrong, for a saving that has not been measured here.",
+     "weight": "minor",
+     "fix": "It is off by default. Remove it if nobody uses it after the WebGL work."
+    }
+   ],
+   "worth_it": "yes",
+   "judgement": "Yes, if the project wants the WebGL map, which `TauCetiWebsite#87` starts. Replacing the renderer of a page this complex without an automatic comparison would be much riskier than carrying this test code. The repairs to the existing checks are useful even without WebGL, and nothing here can affect visitors. The size is the real cost, and it is acceptable as long as the code is treated as temporary scaffolding for the change of renderer.",
+   "open_issues": [
+    {
+     "who": "roed-math",
+     "text": "On a busy machine the `click-across` sequence can report a difference that is not there, because the page keeps its camera for only one second after a click.",
+     "url": "https://github.com/TauCetiProject/TauCetiWebsite/pull/88#pullrequestreview-6580942998",
+     "blocking": false
+    },
+    {
+     "who": "roed-math",
+     "text": "If the SVG page is slow while it is being recorded, the record is kept and can make later runs fail until it is made again. Records are off by default.",
+     "url": "https://github.com/TauCetiProject/TauCetiWebsite/pull/88#pullrequestreview-6580942998",
+     "blocking": false
+    },
+    {
+     "who": "roed-math",
+     "text": "Design suggestions left for later pull requests: layout tests with fixed text widths, a decision on whether Tab order must match, fixed scenes with required checkpoints, accepted differences counted in the report, and the new mode in CI.",
+     "url": "https://github.com/TauCetiProject/TauCetiWebsite/pull/88#issuecomment-8208433124",
+     "blocking": false
+    }
+   ],
+   "depends_on": [],
+   "limits": "The comparison with a real WebGL map could not be tested, nor its rules for accepted differences. The picking-only scope and the graphics-card options were not rerun in a browser at this version. The map query and selection checks were not rerun; they pass in CI. GitHub still shows \"changes requested\" from an earlier `roed-math` review whose points are all fixed.",
+   "review_url": "https://github.com/TauCetiProject/TauCetiWebsite/pull/88#pullrequestreview-6580942998"
   },
   "TauCetiWorker#1210": {
    "id": "TauCetiWorker#1210",
