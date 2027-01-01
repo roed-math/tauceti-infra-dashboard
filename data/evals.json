@@ -1,5 +1,5 @@
 {
- "updated": "2027-01-01T03:27:52Z",
+ "updated": "2027-01-01T03:29:40Z",
  "prs": {
   "TauCetiWorker#1471": {
    "id": "TauCetiWorker#1471",
@@ -336,6 +336,55 @@
    "depends_on": [],
    "limits": "Tested with a stand-in for the Codex program and, for the token question, the real program against a local stand-in for the login server. Not tested: a real ChatGPT login, logins kept in the system keyring, macOS, and a complete TauCetiWorker round.",
    "review_url": "https://github.com/TauCetiProject/TauCetiReview/pull/302#pullrequestreview-6580724396"
+  },
+  "TauCetiReview#304": {
+   "id": "TauCetiReview#304",
+   "head": "45b2d11fae006e28195b36a89d70dee56a2fd0c0",
+   "verdict": "pass",
+   "by": "Claude Opus 5.6",
+   "what": "`tauceti-review-costs` is the offline report of what AI reviews cost. OpenAI charges about double for a single request over 272,000 input tokens, and the report applied that rate to whole review runs, whose token counts are sums over many requests. This PR prices every run at the standard rates and prints how many runs might be underpriced as a result.",
+   "upsides": [
+    "It fixes a real overcharge in the report. On the full TauCetiData archive, 6,525 of 279,480 runs were priced at the higher rates without evidence that any single request was that large; the correction lowers the reported total from $59,635 to $57,406.",
+    "The report now uses the same formula as the review engine and, for totals over the threshold, makes the same choice as TauCetiWorker's cost model, so the three are comparable.",
+    "It removes the double pricing that two reviewers found in `TauCetiReview#299`, and keeps `TauCetiReview#305` from causing the same error on about 1,900 `gpt-6.3-astra` runs.",
+    "The change is small and touches only the report: no effect on reviews, budgets or recorded costs."
+   ],
+   "downsides": [
+    {
+     "text": "Runs that really did contain a request over the threshold are now priced too low. The records do not say which runs these are, so the size of the error is unknown.",
+     "weight": "minor",
+     "fix": "Record per-request token counts, or the number of requests over the threshold, where the reviewer tool reports them. The `pi` reviewers do report usage per message; the Codex output the engine reads gives only a total."
+    },
+    {
+     "text": "The warning about underpriced runs appears only while the data is being loaded. The report, the graph and the CSV do not mention it.",
+     "weight": "minor",
+     "fix": "Count these runs in the report itself."
+    },
+    {
+     "text": "The report no longer uses the higher rates in `prices.json` at all, only the threshold. The function that applies them is now called only by tests, including those in `TauCetiReview#299`, so passing tests there say nothing about the report.",
+     "weight": "minor",
+     "fix": "Describe `TauCetiReview#299` as maintaining the price table for TauCetiWorker, or use the rates again once per-request counts exist."
+    }
+   ],
+   "worth_it": "yes",
+   "judgement": "Yes. The old figures were wrong in a way that grew with the number of tool calls in a run, and the archive does not hold the data needed for an exact answer. A stated lower bound that matches the engine is the best available choice. The downsides are small and can be handled later. It is best merged before `TauCetiReview#305` and `TauCetiReview#299`, because each of those adds more models with a higher rate, which the current report would misapply.",
+   "open_issues": [
+    {
+     "who": "roed-math",
+     "text": "The notice about lower-bound costs is printed only during `ingest`; a later `report`, `graph` or CSV shows the totals without it.",
+     "url": "https://github.com/TauCetiProject/TauCetiReview/pull/304#pullrequestreview-6580857431",
+     "blocking": false
+    },
+    {
+     "who": "roed-math",
+     "text": "The tests do not check the forecast cost (`cost_today`) or loading from the local store; the code is correct in both places.",
+     "url": "https://github.com/TauCetiProject/TauCetiReview/pull/304#pullrequestreview-6580857431",
+     "blocking": false
+    }
+   ],
+   "depends_on": [],
+   "limits": "How far the lower bound is from the real cost cannot be measured from the archive. Tests that need the `tauceti_tools` package were not run here, though CI passed. The `prices.json` rates were not rechecked.",
+   "review_url": "https://github.com/TauCetiProject/TauCetiReview/pull/304#pullrequestreview-6580857431"
   },
   "TauCetiTools#547": {
    "id": "TauCetiTools#547",
