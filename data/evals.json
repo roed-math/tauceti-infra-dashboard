@@ -1,55 +1,6 @@
 {
- "updated": "2027-01-01T12:37:50Z",
+ "updated": "2027-01-01T12:43:37Z",
  "prs": {
-  "TauCeti#74076": {
-   "id": "TauCeti#74076",
-   "head": "1f8c98aae0940ea2703ec9d0cc937dbd3615e62b",
-   "verdict": "changes",
-   "by": "Claude Opus 5.6",
-   "what": "Connects two TauCeti workflows to the stale-import check in `TauCetiTools#533` (merged 31 December). When a commit on `main` moves or removes a Lean module, the merge-conflict sweep will look first at open PRs known to import the old path, and it can ask listed authors' workers to repair them. Without this PR the check still runs, but only in a fixed rotation through the open PRs.",
-   "upsides": [
-    "Authors hear sooner that a move on `main` broke an import that Git still merges cleanly. The sweep looks at 128 PRs at a time and about 3,000 are open, so the rotation alone can take a day or more. In my simulation a PR outside the current window got its notice in the same run as the move; with the current workflow it did not.",
-    "The author's replay of 168 affected PRs found 72 caught at the first matching sweep with these hints, against 9 without them (figures from the description, not rechecked).",
-    "Repair requests stay off until a maintainer sets the repository variable `STALE_IMPORT_REPAIR_AUTHORS`. Merging alone changes only which PRs are checked first.",
-    "A PR's status label is refreshed when a repair request is posted or updated. The new trigger reacts only to the review bot's own requests."
-   ],
-   "downsides": [
-    {
-     "text": "The index of imports is kept in the GitHub Actions cache, which all jobs on `main` share, and it is unpacked inside the job that holds the review App's key. Unpacking is not limited to the index file, so another job on `main` could change what this job runs. The project keeps such jobs apart elsewhere.",
-     "weight": "moderate",
-     "fix": "Keep the index in a workflow artifact that is restored only from a trusted run of the same workflow, as `pr-status.yml` already does, or restore the cache in a separate job without secrets."
-    },
-    {
-     "text": "The feature is spread over three repositories and the queue controller, which must agree on comment markers, labels and the shape of the queue status. A change in one of them can quietly turn repairs back into plain notices.",
-     "weight": "minor",
-     "fix": "The fallback is the safe one (advice only). Checking the sweep log after each controller or Tools change is enough."
-    },
-    {
-     "text": "Once authors are listed, requests cause extra pushes, builds and worker time on their PRs.",
-     "weight": "minor",
-     "fix": "Start with a few willing authors and measure, as the description proposes. Clearing the variable stops new requests."
-    }
-   ],
-   "worth_it": "yes, with changes",
-   "judgement": "This is a good idea. It is a small change that makes a check already running useful at the current number of open PRs, and it works end to end in my tests. The way the index is stored should be changed first, because it weakens the separation around the App key for what is only a scheduling hint; the fix is small and a pattern for it exists in the neighbouring workflow. After that the remaining downsides are acceptable. The PR also needs a new `bors r+`: the earlier one was for the previous commit and the queue withdrew it. Leave `STALE_IMPORT_REPAIR_AUTHORS` empty for now, since the running queue controller does not yet publish the field (`pending_input_numbers`) that repair requests need.",
-   "open_issues": [
-    {
-     "who": "roed-math",
-     "text": "The sweep restores a shared Actions cache entry in the job that holds the App key, and unpacking it is not limited to the index file (`merge-conflicts.yml` line 99).",
-     "url": "https://github.com/TauCetiProject/TauCeti/pull/74076#pullrequestreview-6580771265",
-     "blocking": true
-    },
-    {
-     "who": "roed-math",
-     "text": "If a sweep fails, for example because one comment could not be posted, the hints from that push are not saved and the affected PRs wait for the rotation (`merge-conflicts.yml` line 101).",
-     "url": "https://github.com/TauCetiProject/TauCeti/pull/74076#pullrequestreview-6580771265",
-     "blocking": false
-    }
-   ],
-   "depends_on": [],
-   "limits": "Not checked: a real cache save and restore on GitHub, real event delivery, the worker's side of a repair, and the timing and replay figures in the description. That another job on `main` can store a cache entry this job would restore follows from GitHub's cache rules; it was not tried on the live repository.",
-   "review_url": "https://github.com/TauCetiProject/TauCeti/pull/74076#pullrequestreview-6580771265"
-  },
   "TauCeti#66401": {
    "id": "TauCeti#66401",
    "head": "efb1923db742424103775f841e0c04103abc8499",
@@ -86,6 +37,56 @@
    "depends_on": [],
    "limits": "The script was run against a fake GitHub API, not live. It is not known whether GitHub lets the workflow's own token withdraw a team request, since no run has got that far. The missing `members: read` permission is the likely cause, inferred from run logs and from comparing anonymous and member reads.",
    "review_url": "https://github.com/TauCetiProject/TauCeti/pull/66401#pullrequestreview-6580739826"
+  },
+  "TauCeti#74076": {
+   "id": "TauCeti#74076",
+   "head": "36bcb274d0c1e441e4e95b96b39d9b9bad8df599",
+   "verdict": "pass",
+   "by": "Claude Opus 5.6",
+   "what": "Connects two TauCeti workflows to the stale-import check in `TauCetiTools#533` (merged 31 December). When a commit on `main` moves or removes a Lean module, the merge-conflict sweep will look first at open PRs known to import the old path, and it can ask listed authors' workers to repair them. Without this PR the check still runs, but only in a fixed rotation through the open PRs.",
+   "upsides": [
+    "Authors hear sooner that a move on `main` broke an import that Git still merges cleanly. The sweep looks at 128 PRs at a time and about 3,000 are open, so the rotation alone can take a day or more. In my simulation a PR outside the current window got its notice in the same run as the move; with the current workflow it did not.",
+    "The author's replay of 168 affected PRs found 72 caught at the first matching sweep with these hints, against 9 without them (figures from the description, not rechecked).",
+    "Repair requests stay off until a maintainer sets the repository variable `STALE_IMPORT_REPAIR_AUTHORS`. Merging alone changes only which PRs are checked first.",
+    "A PR's status label is refreshed when a repair request is posted or updated. The new trigger reacts only to the review bot's own requests.",
+    "If the stored hints are missing, old or damaged, the sweep falls back to the rotation it uses today."
+   ],
+   "downsides": [
+    {
+     "text": "The feature is spread over three repositories and the queue controller, which must agree on comment markers, labels and the shape of the queue status. A change in one of them can quietly turn repairs back into plain notices.",
+     "weight": "minor",
+     "fix": "The fallback is the safe one (advice only). Checking the sweep log after each controller or Tools change is enough."
+    },
+    {
+     "text": "The workflow gains about 40 lines of shell that choose which earlier run's hints to trust. They need care whenever the sweep workflow is renamed or gets a second job.",
+     "weight": "minor",
+     "fix": "If a third workflow needs the same check, move it into a shared, tested script."
+    },
+    {
+     "text": "Once authors are listed, requests cause extra pushes, builds and worker time on their PRs.",
+     "weight": "minor",
+     "fix": "Start with a few willing authors and measure, as the description proposes. Clearing the variable stops new requests."
+    }
+   ],
+   "worth_it": "yes",
+   "judgement": "This is a good idea. It is a small change that makes a check already running useful at the current number of open PRs, and it works end to end in my tests. The earlier objection, about how the hints were stored next to the review App's key, is resolved at this head, and the remaining downsides are minor. To merge, it needs a finished build, a green AI scoreboard for this head and a new `bors r+`; the earlier one was for an older commit. Leave `STALE_IMPORT_REPAIR_AUTHORS` empty for now, since the running queue controller does not yet publish the field (`pending_input_numbers`) that repair requests need.",
+   "open_issues": [
+    {
+     "who": "roed-math",
+     "text": "If a sweep fails before it reads the hints (for example, GitHub returns an error on the first query), the module moves from that push are not recorded and the affected PRs wait for the rotation. The fix would be in TauCetiTools.",
+     "url": "https://github.com/TauCetiProject/TauCeti/pull/74076#pullrequestreview-6583378874",
+     "blocking": false
+    },
+    {
+     "who": "roed-math",
+     "text": "The PR description still says there are no expanded workflow permissions and describes a cache. The workflow now has the read-only permission `actions: read` and uses an artifact.",
+     "url": "https://github.com/TauCetiProject/TauCeti/pull/74076#pullrequestreview-6583378874",
+     "blocking": false
+    }
+   ],
+   "depends_on": [],
+   "limits": "Not checked: a real upload and download of the hints on GitHub, real event delivery, a repair carried out by a worker, and the timing and replay figures in the description. The build for this head was still queued and there was no AI scoreboard for it yet.",
+   "review_url": "https://github.com/TauCetiProject/TauCeti/pull/74076#pullrequestreview-6583378874"
   },
   "TauCetiCI#110": {
    "id": "TauCetiCI#110",
