@@ -1,66 +1,6 @@
 {
- "updated": "2027-01-01T05:03:07Z",
+ "updated": "2027-01-01T05:12:31Z",
  "prs": {
-  "TauCetiRoadmap#10320": {
-   "id": "TauCetiRoadmap#10320",
-   "head": "77439b6b86873955e4aa2b4e04f3f0ed9408dc61",
-   "verdict": "changes",
-   "by": "Claude Opus 5.6",
-   "what": "Roadmap sections list what they depend on in a `*Needs:*` line, and a generator turns those lines into the lists that workers take sections from. Until now it ignored a dependency written as a link to a section of the same README, such as `[\u00a71.1](#11-title)`; with this change it reads such links when their text starts with the section number.",
-   "upsides": [
-    "It recovers 5,303 stated dependencies, in 19 roadmaps, that are silently missing today. Without them a section can be offered to workers before the sections it builds on.",
-    "It removes no dependency and puts no section on hold. A separate check over the whole repository, using the old reader on READMEs with the links replaced by plain numbers, found no wrong dependency.",
-    "The GRH goal becomes more complete: 68 sections it rests on join its list, and 13 listed sections gain dependencies.",
-    "A link whose text and target name two different sections now puts the item on hold, so most stale links become visible."
-   ],
-   "downsides": [
-    {
-     "text": "The reader works out dependencies from free prose, and this adds about 290 net lines of rules to a script that is now over 4,100 lines long. Each review round so far found another way of writing a link or range that was misread, and this one did too. More such cases are likely.",
-     "weight": "moderate",
-     "fix": "In a follow-up, make `check_sections.py` list every link to a section of the same README that the reader skips. Authors would then see a miss at once, and the reader would need fewer special rules."
-    },
-    {
-     "text": "About 5,100 links that give only a section's title are still not read and are not reported, so many dependencies stay missing after this change.",
-     "weight": "moderate",
-     "fix": "In these links the target alone already identifies the section, so reading them by target could be the next pull request. `README.md` already tells authors to start the link with the number."
-    },
-    {
-     "text": "One circular dependency becomes visible, between \u00a72.5 and \u00a73.11 of `PadicLocalLanglandsForGL2Qp`. It is outside every goal, so no list is blocked.",
-     "weight": "minor",
-     "fix": "Correct the two `*Needs:*` lines in that README."
-    },
-    {
-     "text": "It conflicts with the open `TauCetiRoadmap#10324` in two generated files, `goals/GRH-items.md` and `umbrellas/GRH-targets.md`. The code of the two merges cleanly.",
-     "weight": "minor",
-     "fix": "Merge one, then regenerate the lists in the other. The order does not matter for the code."
-    }
-   ],
-   "worth_it": "yes",
-   "judgement": "Yes. Missing dependencies send workers to sections too early, and this recovers thousands of them without a wrong one found in the current READMEs. The cost is more prose-reading rules in an already large script, which is acceptable because the links are already in the READMEs and ignoring them is worse. The one bug to fix first is small: two links of the form `[\u00a74.2(i)](#...)` are still skipped, and adding four characters to one pattern fixes them. They are outside every goal, so merging as it stands would still be better than the current state.",
-   "open_issues": [
-    {
-     "who": "roed-math",
-     "text": "A link whose section number is followed directly by a parenthesis, such as `[\u00a74.2(i)](#...)`, is skipped without a warning. Sections 4.2a and 4.2b of `PadicLocalLanglandsForGL2Qp` lose their dependency on 4.2 this way.",
-     "url": "https://github.com/TauCetiProject/TauCetiRoadmap/pull/10320#issuecomment-8272370607",
-     "blocking": true
-    },
-    {
-     "who": "roed-math",
-     "text": "A link that names a section but points to an unnumbered heading is dropped without a warning, even when that heading is inside the named section. No dependency is lost this way today.",
-     "url": "https://github.com/TauCetiProject/TauCetiRoadmap/pull/10320#issuecomment-8272370607",
-     "blocking": false
-    },
-    {
-     "who": "roed-math",
-     "text": "Of a list inside one link, such as `[\u00a7\u00a71.1 and 1.2](#...)`, only the first section is read. No link to a section of the same README is written this way today.",
-     "url": "https://github.com/TauCetiProject/TauCetiRoadmap/pull/10320#issuecomment-8272370607",
-     "blocking": false
-    }
-   ],
-   "depends_on": [],
-   "limits": "No worker was run on the new lists, and the mathematics of the 68 added sections was not judged. All other earlier review findings were checked and are fixed.",
-   "review_url": "https://github.com/TauCetiProject/TauCetiRoadmap/pull/10320#issuecomment-8272370607"
-  },
   "TauCeti#66401": {
    "id": "TauCeti#66401",
    "head": "efb1923db742424103775f841e0c04103abc8499",
@@ -516,6 +456,71 @@
    "depends_on": [],
    "limits": "OpenAI's pages show only current prices. That each model had the same price on its release date rests on third-party reports and on the changelog listing no later change. No live Codex review was run; the costs were checked by replaying the token counts of the 22 archived reviews. Codex reports no cache writes for them, so the real API price could be somewhat higher.",
    "review_url": "https://github.com/TauCetiProject/TauCetiReview/pull/305#pullrequestreview-6580872649"
+  },
+  "TauCetiRoadmap#10320": {
+   "id": "TauCetiRoadmap#10320",
+   "head": "c4815b66e70ea747e0ba5b8b32f71c807c3f318c",
+   "verdict": "pass",
+   "by": "Claude Opus 5.6",
+   "what": "Roadmap sections list what they depend on in a `*Needs:*` line, and a generator turns those lines into the lists that workers take sections from. Until now it ignored a dependency written as a link to a section of the same README, such as `[\u00a71.1](#11-title)`; with this change it reads such links when their text starts with the section number or the layer.",
+   "upsides": [
+    "It recovers 5,351 stated dependencies, in 19 roadmaps, that are silently missing today. Without them a section can be offered to workers before the sections it builds on.",
+    "It removes no dependency and puts no section on hold. Two separate checks, one over the whole repository at the previous revision and one over the 46 dependencies that the last commit adds in `VStackSheavesAndLisseCategories`, found no wrong dependency.",
+    "The GRH goal becomes more complete: 68 sections it rests on join its list, and 13 listed sections gain dependencies.",
+    "A link whose text and target name two different sections now puts the item on hold, so most stale links become visible."
+   ],
+   "downsides": [
+    {
+     "text": "The reader works out dependencies from free prose, and this adds about 340 net lines of rules to a script that is now over 4,100 lines long. Every earlier review round found another way of writing a link or range that was misread. This round found none in the current READMEs, but new ways of writing may bring more.",
+     "weight": "moderate",
+     "fix": "In a follow-up, make `check_sections.py` list every link to a section of the same README that the reader skips. Authors would then see a miss at once, and the reader would need fewer special rules."
+    },
+    {
+     "text": "Some links are still not read and not reported: about 5,100 that give only a section's title, and about 200 that do contain a section number (166 written in Markdown's reference style, 35 with the number later in the text). The second group alone hides about 325 dependencies, none of them of a section in the two goal lists. The state before this change is the same.",
+     "weight": "moderate",
+     "fix": "Say in `README.md` which forms are not read, and have `check_sections.py` list the skipped links. Reading links by their target alone could be a later pull request."
+    },
+    {
+     "text": "Renaming a heading without updating the links to it can silently drop or widen a dependency, when the link's text names a layer and something more, such as `[VS0/slug](#old-heading)`. No link is broken like this today, and before this change these links were not read at all.",
+     "weight": "minor",
+     "fix": "Put the item on hold when the target of such a link does not exist."
+    },
+    {
+     "text": "One circular dependency becomes visible, between \u00a72.5 and \u00a73.11 of `PadicLocalLanglandsForGL2Qp`. It is outside every goal, so no list is blocked.",
+     "weight": "minor",
+     "fix": "Correct the two `*Needs:*` lines in that README."
+    },
+    {
+     "text": "It conflicts with the open `TauCetiRoadmap#10324` in two generated files, `goals/GRH-items.md` and `umbrellas/GRH-targets.md`. The code of the two merges cleanly.",
+     "weight": "minor",
+     "fix": "Merge one, then regenerate the lists in the other. The order does not matter for the code."
+    }
+   ],
+   "worth_it": "yes",
+   "judgement": "Yes. Missing dependencies send workers to sections too early, and this recovers thousands of them without a wrong one found in the current READMEs. The cost is more prose-reading rules in an already large script, which is acceptable because the links are already in the READMEs and ignoring them is worse. All earlier findings are fixed, and what remains can be a follow-up; a listing of skipped links would help most, because it would show the next misread form at once.",
+   "open_issues": [
+    {
+     "who": "roed-math",
+     "text": "When a link names a layer and something more, and its target heading no longer exists, it falls back to the whole layer without a warning. A renamed heading can therefore drop or change dependencies.",
+     "url": "https://github.com/TauCetiProject/TauCetiRoadmap/pull/10320#issuecomment-8273701061",
+     "blocking": false
+    },
+    {
+     "who": "roed-math",
+     "text": "Reference-style links and links with the section number later in the text are not read, and neither the documentation nor a check says so.",
+     "url": "https://github.com/TauCetiProject/TauCetiRoadmap/pull/10320#issuecomment-8273701061",
+     "blocking": false
+    },
+    {
+     "who": "roed-math",
+     "text": "A link with a layer in its text and a numbered section of that layer as its target puts the item on hold, although the target is clear. The hold is reported, and no current link has this form.",
+     "url": "https://github.com/TauCetiProject/TauCetiRoadmap/pull/10320#issuecomment-8273701061",
+     "blocking": false
+    }
+   ],
+   "depends_on": [],
+   "limits": "No worker was run on the new lists, and the mathematics of the 68 added sections was not judged. All earlier review findings, including those of CBirkbeck, were checked and are fixed.",
+   "review_url": "https://github.com/TauCetiProject/TauCetiRoadmap/pull/10320#issuecomment-8273701061"
   },
   "TauCetiRoadmap#7618": {
    "id": "TauCetiRoadmap#7618",
