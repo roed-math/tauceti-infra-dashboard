@@ -1,89 +1,6 @@
 {
- "updated": "2027-01-01T02:53:18Z",
+ "updated": "2027-01-01T02:55:09Z",
  "prs": {
-  "TauCetiReview#302": {
-   "id": "TauCetiReview#302",
-   "head": "8ca4090f0c2a57fe0d0d6de438fce06eca5fb894",
-   "verdict": "pass",
-   "by": "Claude Opus 5.6",
-   "what": "When someone runs AI reviews on their own ChatGPT subscription, the Codex reviewer now uses the login in `CODEX_HOME` if that variable is set; until now it always took the personal login in `~/.codex`. If `CODEX_HOME` has no usable login, the review stops before any model is called. Nothing changes for people who do not set the variable, for CI, or for runs with API keys.",
-   "upsides": [
-    "Fixes a silent wrong-account bug: a worker given its own ChatGPT account through `CODEX_HOME`, as the TauCetiWorker documentation recommends, had its reviews billed to the personal account.",
-    "Isolated workers on macOS were affected without any special setup, because there only `CODEX_HOME` separates the worker from the operator. Their reviews now use the worker's own copy of the login, which normally has no live refresh token.",
-    "With no login in `~/.codex`, reviews could run with the whole personal Codex folder, including its settings and instructions. With `CODEX_HOME` set this no longer happens.",
-    "A missing login is reported as a problem of the machine, so TauCetiWorker does not count it against the pull request under review."
-   ],
-   "downsides": [
-    {
-     "text": "A setup where `CODEX_HOME` points to a folder without a login, and which worked only because the personal login was used, now stops. This also stops a mixed Claude and Codex review, even if Claude is logged in.",
-     "weight": "minor",
-     "fix": "Intended, and the same as for Claude. The error message could say what to do: log in with that `CODEX_HOME`, unset it, or review with Claude only."
-    },
-    {
-     "text": "The whole login file is copied, including its single-use refresh token. If the access token has expired when a review starts, the temporary copy uses up that token and the source login then needs a new sign-in. This risk existed before for the personal login; it now applies to the dedicated one.",
-     "weight": "minor",
-     "fix": "Write a placeholder for the refresh token in the copy, as TauCetiWorker does for its isolated workers. This can be a follow-up."
-    }
-   ],
-   "worth_it": "yes",
-   "judgement": "Yes. Using a different account from the one configured is a real bug, and stopping is better than silently spending the personal login. The change is small, follows what the project already does for Claude's `CLAUDE_CONFIG_DIR`, and leaves everyone who does not set `CODEX_HOME` as they were. The remaining points are about error messages, tests and a token risk that is older than this change, so none needs to hold up the merge.",
-   "open_issues": [
-    {
-     "who": "roed-math",
-     "text": "If `~/.codex/auth.json` exists but cannot be read and `CODEX_HOME` is not set, the error message still blames `CODEX_HOME`.",
-     "url": "https://github.com/TauCetiProject/TauCetiReview/pull/302",
-     "blocking": false
-    },
-    {
-     "who": "roed-math",
-     "text": "The copied Codex login keeps its refresh token, unlike the Claude one; a review started with an expired token can use up the source login.",
-     "url": "https://github.com/TauCetiProject/TauCetiReview/pull/302",
-     "blocking": false
-    },
-    {
-     "who": "roed-math",
-     "text": "Two existing tests now fail for anyone whose `CODEX_HOME` is set to a folder without a login. CI is not affected.",
-     "url": "https://github.com/TauCetiProject/TauCetiReview/pull/302",
-     "blocking": false
-    },
-    {
-     "who": "roed-math",
-     "text": "If the login file disappears in the middle of a review, the run ends with a plain crash, which TauCetiWorker counts against the pull request. The Claude reviewer has the same gap.",
-     "url": "https://github.com/TauCetiProject/TauCetiReview/pull/302",
-     "blocking": false
-    }
-   ],
-   "depends_on": [],
-   "limits": "Tested with a stand-in for the Codex program and, for the token question, the real program against a local stand-in for the login server. Not tested: a real ChatGPT login, logins kept in the system keyring, macOS, and a complete TauCetiWorker round."
-  },
-  "TauCetiWorker#1463": {
-   "id": "TauCetiWorker#1463",
-   "head": "55e47275d9eded02afc41304d83d62a26d25f7d4",
-   "verdict": "pass",
-   "by": "Claude Opus 5.6",
-   "what": "`claim.sh` is the script workers and their agents use to reserve a piece of work, so that two of them do not do it twice. Codex runs its shells with a Git safety option (`safe.bareRepository=explicit`) that makes every reservation fail; this change opens the script's private repository in the way that option allows, so Codex agents can claim and push again.",
-   "upsides": [
-    "Ends a failure that wastes whole paid rounds: issue 1418 reports 14 Codex roadmap rounds in about seven hours that stopped before building anything.",
-    "Also repairs the push step: with the option on, `git-safe-push` reported a valid reservation as lost and refused to push. In a local test the push now goes through, and is still refused when another worker really has taken over.",
-    "Very small: a few lines in one script. In local tests with real Git, all seven commands gave the same results with the option on as `main` gives with it off.",
-    "Matches the fix already merged for the other copy of the script in `TauCetiTools#546`, including the correction for relative addresses found in review there.",
-    "`claim.sh list` now reports an error when its private repository cannot be set up, where it could list another repository's claims as if they were the right ones."
-   ],
-   "downsides": [],
-   "worth_it": "yes",
-   "judgement": "Yes. It fixes a real and costly failure with a minimal change, and it keeps Git's safety option on instead of switching it off for Codex. Behaviour for everyone else is unchanged in every case tried. The one open remark is about older behaviour and can wait for a later change.",
-   "open_issues": [
-    {
-     "who": "roed-math",
-     "text": "`claim.sh read` and `claim.sh gc` still carry on when the private repository cannot be set up, so `read` can answer \"unclaimed\" or show a claim from another repository without an error. This is older than the change, which fixes the same thing for `list` only; the new check in `list` has no test.",
-     "url": "https://github.com/TauCetiProject/TauCetiWorker/pull/1463#pullrequestreview-6580716692",
-     "blocking": false
-    }
-   ],
-   "depends_on": [],
-   "limits": "Tested with local repositories and Git 2.53.0 only: no real Codex shell, no reservation on GitHub or Forgejo, no macOS or other Git versions. That Codex sets this option for its shells is taken from the issue.",
-   "review_url": "https://github.com/TauCetiProject/TauCetiWorker/pull/1463#pullrequestreview-6580716692"
-  },
   "TauCetiWorker#1464": {
    "id": "TauCetiWorker#1464",
    "head": "acbec199696d4057d21de314e02d9982eedde67b",
@@ -131,25 +48,6 @@
    "depends_on": [],
    "limits": "Not checked: macOS, a real kernel out-of-memory kill, a real systemd unit, and a live Forgejo. The kill cases were run on Linux against a fake Forgejo."
   },
-  "TauCetiWorker#1466": {
-   "id": "TauCetiWorker#1466",
-   "head": "06da6f79a96f56603c69038e3dbfcfd7ea3900b6",
-   "verdict": "pass",
-   "by": "Claude Opus 5.6",
-   "what": "Fixes a timing problem in one test, `tests/worker_manager_discovery.py`, which checks that a command finds the worker manager already running for its configuration. The test now waits for the manager's first reply instead of sending a single ping as soon as the socket file exists. No production code changes.",
-   "upsides": [
-    "Removes a real source of random test failures: the manager creates its socket file slightly before it can answer, and the old test crashed if it asked in between. This was reproduced with injected delays, and once in 240 runs without any.",
-    "The check is as strict as before: a reply from the wrong manager still fails at once, and a manager that never answers still fails after 15 seconds.",
-    "Three lines, using the waiting helper the test already had."
-   ],
-   "downsides": [],
-   "worth_it": "yes",
-   "judgement": "Yes. It is a small, correct fix to a test that could fail at random on a busy machine, and it hides no failure the test was meant to catch. Commands that start or reuse the manager already retry in the same situation, so the problem was in the test and not in the worker.",
-   "open_issues": [],
-   "depends_on": [],
-   "limits": "Only this test was run, on Linux, not the full suite or macOS; the PR's own CI is green. This test was not the cause of any of 19 recent failed CI runs that were checked, so how often the problem occurred in practice is unknown.",
-   "review_url": "https://github.com/TauCetiProject/TauCetiWorker/pull/1466#pullrequestreview-6580708956"
-  },
   "TauCetiWorker#1469": {
    "id": "TauCetiWorker#1469",
    "head": "8249a00634363b8667f31c1752f87670c8608d7d",
@@ -190,6 +88,109 @@
    ],
    "depends_on": [],
    "limits": "No real review engine or model was run, and the full test suite was not run on a merge with current `main` (the changed test module and five related ones were). The live comparison is a single snapshot."
+  },
+  "TauCetiReview#302": {
+   "id": "TauCetiReview#302",
+   "head": "8ca4090f0c2a57fe0d0d6de438fce06eca5fb894",
+   "verdict": "pass",
+   "by": "Claude Opus 5.6",
+   "what": "When someone runs AI reviews on their own ChatGPT subscription, the Codex reviewer now uses the login in `CODEX_HOME` if that variable is set; until now it always took the personal login in `~/.codex`. If `CODEX_HOME` has no usable login, the review stops before any model is called. Nothing changes for people who do not set the variable, for CI, or for runs with API keys.",
+   "upsides": [
+    "Fixes a silent wrong-account bug: a worker given its own ChatGPT account through `CODEX_HOME`, as the TauCetiWorker documentation recommends, had its reviews billed to the personal account.",
+    "Isolated workers on macOS were affected without any special setup, because there only `CODEX_HOME` separates the worker from the operator. Their reviews now use the worker's own copy of the login, which normally has no live refresh token.",
+    "With no login in `~/.codex`, reviews could run with the whole personal Codex folder, including its settings and instructions. With `CODEX_HOME` set this no longer happens.",
+    "A missing login is reported as a problem of the machine, so TauCetiWorker does not count it against the pull request under review."
+   ],
+   "downsides": [
+    {
+     "text": "A setup where `CODEX_HOME` points to a folder without a login, and which worked only because the personal login was used, now stops. This also stops a mixed Claude and Codex review, even if Claude is logged in.",
+     "weight": "minor",
+     "fix": "Intended, and the same as for Claude. The error message could say what to do: log in with that `CODEX_HOME`, unset it, or review with Claude only."
+    },
+    {
+     "text": "The whole login file is copied, including its single-use refresh token. If the access token has expired when a review starts, the temporary copy uses up that token and the source login then needs a new sign-in. This risk existed before for the personal login; it now applies to the dedicated one.",
+     "weight": "minor",
+     "fix": "Write a placeholder for the refresh token in the copy, as TauCetiWorker does for its isolated workers. This can be a follow-up."
+    }
+   ],
+   "worth_it": "yes",
+   "judgement": "Yes. Using a different account from the one configured is a real bug, and stopping is better than silently spending the personal login. The change is small, follows what the project already does for Claude's `CLAUDE_CONFIG_DIR`, and leaves everyone who does not set `CODEX_HOME` as they were. The remaining points are about error messages, tests and a token risk that is older than this change, so none needs to hold up the merge.",
+   "open_issues": [
+    {
+     "who": "roed-math",
+     "text": "If `~/.codex/auth.json` exists but cannot be read and `CODEX_HOME` is not set, the error message still blames `CODEX_HOME`.",
+     "url": "https://github.com/TauCetiProject/TauCetiReview/pull/302#pullrequestreview-6580724396",
+     "blocking": false
+    },
+    {
+     "who": "roed-math",
+     "text": "The copied Codex login keeps its refresh token, unlike the Claude one; a review started with an expired token can use up the source login.",
+     "url": "https://github.com/TauCetiProject/TauCetiReview/pull/302#pullrequestreview-6580724396",
+     "blocking": false
+    },
+    {
+     "who": "roed-math",
+     "text": "Two existing tests now fail for anyone whose `CODEX_HOME` is set to a folder without a login. CI is not affected.",
+     "url": "https://github.com/TauCetiProject/TauCetiReview/pull/302#pullrequestreview-6580724396",
+     "blocking": false
+    },
+    {
+     "who": "roed-math",
+     "text": "If the login file disappears in the middle of a review, the run ends with a plain crash, which TauCetiWorker counts against the pull request. The Claude reviewer has the same gap.",
+     "url": "https://github.com/TauCetiProject/TauCetiReview/pull/302#pullrequestreview-6580724396",
+     "blocking": false
+    }
+   ],
+   "depends_on": [],
+   "limits": "Tested with a stand-in for the Codex program and, for the token question, the real program against a local stand-in for the login server. Not tested: a real ChatGPT login, logins kept in the system keyring, macOS, and a complete TauCetiWorker round.",
+   "review_url": "https://github.com/TauCetiProject/TauCetiReview/pull/302#pullrequestreview-6580724396"
+  },
+  "TauCetiWorker#1463": {
+   "id": "TauCetiWorker#1463",
+   "head": "55e47275d9eded02afc41304d83d62a26d25f7d4",
+   "verdict": "pass",
+   "by": "Claude Opus 5.6",
+   "what": "`claim.sh` is the script workers and their agents use to reserve a piece of work, so that two of them do not do it twice. Codex runs its shells with a Git safety option (`safe.bareRepository=explicit`) that makes every reservation fail; this change opens the script's private repository in the way that option allows, so Codex agents can claim and push again.",
+   "upsides": [
+    "Ends a failure that wastes whole paid rounds: issue 1418 reports 14 Codex roadmap rounds in about seven hours that stopped before building anything.",
+    "Also repairs the push step: with the option on, `git-safe-push` reported a valid reservation as lost and refused to push. In a local test the push now goes through, and is still refused when another worker really has taken over.",
+    "Very small: a few lines in one script. In local tests with real Git, all seven commands gave the same results with the option on as `main` gives with it off.",
+    "Matches the fix already merged for the other copy of the script in `TauCetiTools#546`, including the correction for relative addresses found in review there.",
+    "`claim.sh list` now reports an error when its private repository cannot be set up, where it could list another repository's claims as if they were the right ones."
+   ],
+   "downsides": [],
+   "worth_it": "yes",
+   "judgement": "Yes. It fixes a real and costly failure with a minimal change, and it keeps Git's safety option on instead of switching it off for Codex. Behaviour for everyone else is unchanged in every case tried. The one open remark is about older behaviour and can wait for a later change.",
+   "open_issues": [
+    {
+     "who": "roed-math",
+     "text": "`claim.sh read` and `claim.sh gc` still carry on when the private repository cannot be set up, so `read` can answer \"unclaimed\" or show a claim from another repository without an error. This is older than the change, which fixes the same thing for `list` only; the new check in `list` has no test.",
+     "url": "https://github.com/TauCetiProject/TauCetiWorker/pull/1463#pullrequestreview-6580716692",
+     "blocking": false
+    }
+   ],
+   "depends_on": [],
+   "limits": "Tested with local repositories and Git 2.53.0 only: no real Codex shell, no reservation on GitHub or Forgejo, no macOS or other Git versions. That Codex sets this option for its shells is taken from the issue.",
+   "review_url": "https://github.com/TauCetiProject/TauCetiWorker/pull/1463#pullrequestreview-6580716692"
+  },
+  "TauCetiWorker#1466": {
+   "id": "TauCetiWorker#1466",
+   "head": "06da6f79a96f56603c69038e3dbfcfd7ea3900b6",
+   "verdict": "pass",
+   "by": "Claude Opus 5.6",
+   "what": "Fixes a timing problem in one test, `tests/worker_manager_discovery.py`, which checks that a command finds the worker manager already running for its configuration. The test now waits for the manager's first reply instead of sending a single ping as soon as the socket file exists. No production code changes.",
+   "upsides": [
+    "Removes a real source of random test failures: the manager creates its socket file slightly before it can answer, and the old test crashed if it asked in between. This was reproduced with injected delays, and once in 240 runs without any.",
+    "The check is as strict as before: a reply from the wrong manager still fails at once, and a manager that never answers still fails after 15 seconds.",
+    "Three lines, using the waiting helper the test already had."
+   ],
+   "downsides": [],
+   "worth_it": "yes",
+   "judgement": "Yes. It is a small, correct fix to a test that could fail at random on a busy machine, and it hides no failure the test was meant to catch. Commands that start or reuse the manager already retry in the same situation, so the problem was in the test and not in the worker.",
+   "open_issues": [],
+   "depends_on": [],
+   "limits": "Only this test was run, on Linux, not the full suite or macOS; the PR's own CI is green. This test was not the cause of any of 19 recent failed CI runs that were checked, so how often the problem occurred in practice is unknown.",
+   "review_url": "https://github.com/TauCetiProject/TauCetiWorker/pull/1466#pullrequestreview-6580708956"
   },
   "TauCetiWorker#1472": {
    "id": "TauCetiWorker#1472",
