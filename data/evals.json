@@ -1,4 +1,43 @@
 {
- "updated": "2027-01-01T02:46:54Z",
- "prs": {}
+ "updated": "2027-01-01T02:49:16Z",
+ "prs": {
+  "TauCetiWorker#1472": {
+   "id": "TauCetiWorker#1472",
+   "head": "e1736eba90f9323633894a3cc8208a407c215167",
+   "verdict": "pass",
+   "by": "Claude Opus 5.6",
+   "what": "In the Workers view of the `tauceti` terminal dashboard, the list of persistent workers reloads every 2 seconds. A cursor move made while a reload was running used to be undone when it finished; this change keeps the cursor where the user put it.",
+   "upsides": [
+    "Space (enable or stop), Ctrl+R (restart) and Enter (follow log) now act on the worker the user moved to. Before, after such a move they could stop or restart the previously selected worker.",
+    "The production change is one assignment and a comment, limited to the dashboard.",
+    "The added test reproduces the problem with a held reload and checks the saved worker configuration. It fails without the fix."
+   ],
+   "downsides": [
+    {
+     "text": "The old way of passing the selection through the reload is still in the code but no longer has any effect, which could mislead a later editor.",
+     "weight": "minor",
+     "fix": "Remove the `selected` argument from `_refresh_workers`, `_load_workers` and `_workers_loaded`."
+    }
+   ],
+   "worth_it": "yes",
+   "judgement": "Yes. Stopping or restarting the wrong worker is a real hazard for anyone running several, and the fix is small and correct. The leftover argument is only a cleanup and need not hold up the merge.",
+   "open_issues": [
+    {
+     "who": "roed-math",
+     "text": "The `selected` argument passed through the reload is now overwritten before it is used and can be removed.",
+     "url": "https://github.com/TauCetiProject/TauCetiWorker/pull/1472#pullrequestreview-6580700959",
+     "blocking": false
+    },
+    {
+     "who": "roed-math",
+     "text": "Older behaviour, not caused by this change: if a reload fails, for example because `workers.toml` is briefly invalid, the cursor returns to the first worker after recovery, and Space then acts on that one.",
+     "url": "https://github.com/TauCetiProject/TauCetiWorker/pull/1472#pullrequestreview-6580700959",
+     "blocking": false
+    }
+   ],
+   "depends_on": [],
+   "limits": "Tested without a real terminal, on Linux, with the worker manager stubbed, so no real worker was stopped or restarted. Only `tests/dashboard.py` was run locally, alone and merged with `TauCetiWorker#1465`, which edits the same test file; the full suite passed in CI.",
+   "review_url": "https://github.com/TauCetiProject/TauCetiWorker/pull/1472#pullrequestreview-6580700959"
+  }
+ }
 }
