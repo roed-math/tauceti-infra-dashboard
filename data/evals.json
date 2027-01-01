@@ -1,5 +1,5 @@
 {
- "updated": "2027-01-01T07:36:00Z",
+ "updated": "2027-01-01T07:36:05Z",
  "prs": {
   "TauCeti#66401": {
    "id": "TauCeti#66401",
@@ -1638,7 +1638,7 @@
     }
    ],
    "depends_on": [],
-   "limits": "No live Codex session or Bubble container was run, so whether the models follow the new instructions was not checked, and the token saving was not measured again. Codex behaviour was read from the source of version 0.169.1, the one in the Dockerfile.",
+   "limits": "No live Codex session or Bubble container was run, so whether the models follow the new instructions was not checked, and the token saving was not measured again. Codex behaviour was read from the source of version 0.169.1, the one in the Dockerfile. The open TauCetiWorker#1299 conflicts with this branch, so whichever merges second needs a rebase.",
    "review_url": "https://github.com/TauCetiProject/TauCetiWorker/pull/1462#pullrequestreview-6580802963"
   },
   "TauCetiWorker#1465": {
