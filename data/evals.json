@@ -1,5 +1,5 @@
 {
- "updated": "2027-01-01T05:16:03Z",
+ "updated": "2027-01-01T05:26:16Z",
  "prs": {
   "TauCeti#66401": {
    "id": "TauCeti#66401",
@@ -1652,82 +1652,6 @@
    "limits": "No live Codex session or Bubble container was run, so whether the models follow the new instructions was not checked, and the token saving was not measured again. Codex behaviour was read from the source of version 0.169.1, the one in the Dockerfile.",
    "review_url": "https://github.com/TauCetiProject/TauCetiWorker/pull/1462#pullrequestreview-6580802963"
   },
-  "TauCetiWorker#1463": {
-   "id": "TauCetiWorker#1463",
-   "head": "55e47275d9eded02afc41304d83d62a26d25f7d4",
-   "verdict": "pass",
-   "by": "Claude Opus 5.6",
-   "what": "`claim.sh` is the script workers and their agents use to reserve a piece of work, so that two of them do not do it twice. Codex runs its shells with a Git safety option (`safe.bareRepository=explicit`) that makes every reservation fail; this change opens the script's private repository in the way that option allows, so Codex agents can claim and push again.",
-   "upsides": [
-    "Ends a failure that wastes whole paid rounds: issue 1418 reports 14 Codex roadmap rounds in about seven hours that stopped before building anything.",
-    "Also repairs the push step: with the option on, `git-safe-push` reported a valid reservation as lost and refused to push. In a local test the push now goes through, and is still refused when another worker really has taken over.",
-    "Very small: a few lines in one script. In local tests with real Git, all seven commands gave the same results with the option on as `main` gives with it off.",
-    "Matches the fix already merged for the other copy of the script in `TauCetiTools#546`, including the correction for relative addresses found in review there.",
-    "`claim.sh list` now reports an error when its private repository cannot be set up, where it could list another repository's claims as if they were the right ones."
-   ],
-   "downsides": [],
-   "worth_it": "yes",
-   "judgement": "Yes. It fixes a real and costly failure with a minimal change, and it keeps Git's safety option on instead of switching it off for Codex. Behaviour for everyone else is unchanged in every case tried. The one open remark is about older behaviour and can wait for a later change.",
-   "open_issues": [
-    {
-     "who": "roed-math",
-     "text": "`claim.sh read` and `claim.sh gc` still carry on when the private repository cannot be set up, so `read` can answer \"unclaimed\" or show a claim from another repository without an error. This is older than the change, which fixes the same thing for `list` only; the new check in `list` has no test.",
-     "url": "https://github.com/TauCetiProject/TauCetiWorker/pull/1463#pullrequestreview-6580716692",
-     "blocking": false
-    }
-   ],
-   "depends_on": [],
-   "limits": "Tested with local repositories and Git 2.53.0 only: no real Codex shell, no reservation on GitHub or Forgejo, no macOS or other Git versions. That Codex sets this option for its shells is taken from the issue.",
-   "review_url": "https://github.com/TauCetiProject/TauCetiWorker/pull/1463#pullrequestreview-6580716692"
-  },
-  "TauCetiWorker#1464": {
-   "id": "TauCetiWorker#1464",
-   "head": "acbec199696d4057d21de314e02d9982eedde67b",
-   "verdict": "pass",
-   "by": "Claude Opus 5.6",
-   "what": "During a round on Forgejo with a configured user ID, the worker keeps a private copy of its Forgejo token in the temporary directory. This adds a small helper process per round that deletes the copy when the worker process ends, including when it is killed with SIGKILL and its own cleanup cannot run.",
-   "upsides": [
-    "A round killed with SIGKILL no longer leaves a token file behind. This includes the worker loop's own kill, 30 seconds after a timed-out round ignores SIGTERM.",
-    "A normal round behaves as before: the same file, the same path for Git and the `gh` wrapper, and the same removal at the end.",
-    "The helper never sees the token, runs with an empty environment, and ends by itself when the round does."
-   ],
-   "downsides": [
-    {
-     "text": "It does not cover kills that take a whole container or systemd scope at once, because the helper dies too: `systemd-oomd`, the worker manager's own scope cleanup, `docker kill`. A power loss is not covered either. Fleet hosts run each worker in such a scope. The description states the container and cgroup limit.",
-     "weight": "moderate",
-     "fix": "Also delete leftover `tauceti-forgejo-*` directories of dead owners, for example at the next activation or in the existing cleanup in `retention.py`, which already sweeps other leftovers in the temporary directory. That would cover every kind of kill and the copies already on disk."
-    },
-    {
-     "text": "The gain is small: the copy is readable only by the worker's own user, who can normally read the original token file anyway. It matters mainly when the original has been moved or removed but the token is still valid.",
-     "weight": "minor",
-     "fix": ""
-    },
-    {
-     "text": "One more Python process (about 8 MB) for the length of each such round, and about 40 more lines of process handling in `activate`'s path.",
-     "weight": "minor",
-     "fix": "A sweep of leftovers alone would need no extra process, but would remove a copy later."
-    }
-   ],
-   "worth_it": "yes",
-   "judgement": "Yes, as a modest hardening step. It fixes a real leftover of a credential, and costs little. If the helper dies, the worker still removes the copy itself at the end of the round, as today. It is a partial fix, because the kills that take a whole container or scope also take the helper, so a sweep of leftovers would be the more complete answer and is worth asking for as a follow-up. The two open points on the helper's reliability are small and can be fixed in the same pull request or later.",
-   "open_issues": [
-    {
-     "who": "roed-math",
-     "text": "The helper does not ignore SIGTERM, so a SIGTERM that arrives in the first few milliseconds after the worker's death leaves the token on disk. This can happen in a systemd service with the default out-of-memory policy; Fleet's worker scopes use another policy.",
-     "url": "https://github.com/TauCetiProject/TauCetiWorker/pull/1464#pullrequestreview-6580763242",
-     "blocking": false
-    },
-    {
-     "who": "roed-math",
-     "text": "If the helper starts but fails at once, the token is still written and the round runs without the protection and without a log line, although the description says no token is written in that case.",
-     "url": "https://github.com/TauCetiProject/TauCetiWorker/pull/1464#pullrequestreview-6580763242",
-     "blocking": false
-    }
-   ],
-   "depends_on": [],
-   "limits": "Not checked: macOS, a real kernel out-of-memory kill, a real systemd unit, and a live Forgejo. The kill cases were run on Linux against a fake Forgejo.",
-   "review_url": "https://github.com/TauCetiProject/TauCetiWorker/pull/1464#pullrequestreview-6580763242"
-  },
   "TauCetiWorker#1465": {
    "id": "TauCetiWorker#1465",
    "head": "a28bdb398723d84eaae316c5cb09f35521fde262",
@@ -1753,25 +1677,6 @@
    "depends_on": [],
    "limits": "All failures were produced with injected delays; neither race was reproduced under real load. Only the two changed test files were run locally, on Linux; the rest of the suite was left to CI, which is green.",
    "review_url": "https://github.com/TauCetiProject/TauCetiWorker/pull/1465#pullrequestreview-6580888023"
-  },
-  "TauCetiWorker#1466": {
-   "id": "TauCetiWorker#1466",
-   "head": "06da6f79a96f56603c69038e3dbfcfd7ea3900b6",
-   "verdict": "pass",
-   "by": "Claude Opus 5.6",
-   "what": "Fixes a timing problem in one test, `tests/worker_manager_discovery.py`, which checks that a command finds the worker manager already running for its configuration. The test now waits for the manager's first reply instead of sending a single ping as soon as the socket file exists. No production code changes.",
-   "upsides": [
-    "Removes a real source of random test failures: the manager creates its socket file slightly before it can answer, and the old test crashed if it asked in between. This was reproduced with injected delays, and once in 240 runs without any.",
-    "The check is as strict as before: a reply from the wrong manager still fails at once, and a manager that never answers still fails after 15 seconds.",
-    "Three lines, using the waiting helper the test already had."
-   ],
-   "downsides": [],
-   "worth_it": "yes",
-   "judgement": "Yes. It is a small, correct fix to a test that could fail at random on a busy machine, and it hides no failure the test was meant to catch. Commands that start or reuse the manager already retry in the same situation, so the problem was in the test and not in the worker.",
-   "open_issues": [],
-   "depends_on": [],
-   "limits": "Only this test was run, on Linux, not the full suite or macOS; the PR's own CI is green. This test was not the cause of any of 19 recent failed CI runs that were checked, so how often the problem occurred in practice is unknown.",
-   "review_url": "https://github.com/TauCetiProject/TauCetiWorker/pull/1466#pullrequestreview-6580708956"
   },
   "TauCetiWorker#1467": {
    "id": "TauCetiWorker#1467",
@@ -1909,48 +1814,6 @@
    "limits": "The controller was not run on real queue data: the percentages come from file lists and Git merges over 41 past windows. The author's 45-minute average was not recomputed. Forgejo PRs and source-candidate CI were only read, not tested.",
    "review_url": "https://github.com/TauCetiProject/TauCetiWorker/pull/1468#pullrequestreview-6580826532"
   },
-  "TauCetiWorker#1469": {
-   "id": "TauCetiWorker#1469",
-   "head": "8249a00634363b8667f31c1752f87670c8608d7d",
-   "verdict": "pass",
-   "by": "Claude Opus 5.6",
-   "what": "When an author disputes a review finding on an `awaiting-author` PR, review workers now pick the reply up even if the shared GitHub mirror has not yet listed all of that PR's review comments. Until now such a PR was skipped, so the author's worker waited for an answer nobody was going to give.",
-   "upsides": [
-    "It removes a real stall. TauCeti#75491 had a reply posted at 04:58 UTC on 30 December that its scoreboard shows as answered only around midnight, 19 hours later.",
-    "The gap is common. In a mirror survey of 3,025 open PRs on 1 January, 798 had incomplete review comments, 111 of them labelled `awaiting-author`. One of those (TauCeti#77730) had an unanswered reply at that moment, and it is exactly the one this change adds.",
-    "The code change is small (11 lines in `survey.py`) and keeps the existing limits: contest caps, claims, the reviewer-trust filter and the checks against GitHub just before a review starts."
-   ],
-   "downsides": [
-    {
-     "text": "If the mirror missed that a reply was deleted or that a newer one exists, workers offer the PR on every survey and decline it after two GitHub reads each, until the mirror catches up. This looks rare: for all 111 affected PRs, the mirror's newest reply matched GitHub's.",
-     "weight": "minor",
-     "fix": "At dispatch, switch to the newer reply that was just read instead of declining, and note a deleted reply for a while on the host. This can be a separate change."
-    },
-    {
-     "text": "If the mirrored scoreboard is out of date, a reply that was already answered can start the review engine once every six hours per host (per worker where the shared directory is not set), normally without a model run.",
-     "weight": "minor",
-     "fix": "The root cause is the mirror rechecking edited comments late, reported in TauCetiTools#545."
-    },
-    {
-     "text": "The review survey gets one more special case for incomplete mirror data, next to the two it already had, so the rules for when a dispute is offered are now spread over three places.",
-     "weight": "minor",
-     "fix": ""
-    }
-   ],
-   "worth_it": "yes",
-   "judgement": "Yes, this is a good idea. It closes a gap where a PR could wait most of a day with neither side acting, and it only acts when the mirror's data is enough to say that the reply is unanswered. Everything is checked again before a review is paid for, so the remaining costs are a few extra reads or an occasional engine start without a model run. Those are acceptable, and the lasting fix for both lies in the mirror, not here.",
-   "open_issues": [
-    {
-     "who": "roed-math",
-     "text": "A reply that GitHub no longer shows as the newest is offered and declined on every survey until the mirror catches up; the description names this cost too.",
-     "url": "https://github.com/TauCetiProject/TauCetiWorker/pull/1469#pullrequestreview-6580755219",
-     "blocking": false
-    }
-   ],
-   "depends_on": [],
-   "limits": "No real review engine or model was run, and the full test suite was not run on a merge with current `main` (the changed test module and five related ones were). The live comparison is a single snapshot.",
-   "review_url": "https://github.com/TauCetiProject/TauCetiWorker/pull/1469#pullrequestreview-6580755219"
-  },
   "TauCetiWorker#1470": {
    "id": "TauCetiWorker#1470",
    "head": "11aaab05a799ed1152bb7466af199877821a27ef",
@@ -1993,81 +1856,6 @@
    "depends_on": [],
    "limits": "No live planning, report or audit round was run, and no model was run on the changed audit instructions. The worker's full test suite was not run; ten progress, audit and lease test files were. Of the large TauCetiTools update that comes with this version, only the parts TauCetiProgress uses were read.",
    "review_url": "https://github.com/TauCetiProject/TauCetiWorker/pull/1470#issuecomment-8272018860"
-  },
-  "TauCetiWorker#1471": {
-   "id": "TauCetiWorker#1471",
-   "head": "3c868fc57290de3f0fe646a8c8c1211bdbc488f1",
-   "verdict": "pass",
-   "by": "Claude Opus 5.6",
-   "what": "After a repair or authoring round on a host, the worker logs which files the round committed. If a repair round stops in the middle of rebasing a pull request onto main, the log now says so instead of listing files the round never committed.",
-   "upsides": [
-    "The log no longer credits such a round with files it did not commit. This was a non-blocking finding in the review of TauCetiWorker#1444, which introduced the current way of working out the list.",
-    "Contained: one function that only writes log lines. It cannot fail a round or change what is pushed. In every other kind of round tried, the log is the same as on main.",
-    "The tests run real Git through the worker's own dispatch code for both rebase methods, and removing any one of the new conditions fails a test. They now also cover `TAUCETI_BASE_BRANCH` set to a branch other than main."
-   ],
-   "downsides": [
-    {
-     "text": "The note does not appear when a round stops while rebasing its own new commits, such as an authoring round that rebases onto a newer main. The log is then the same as today: it can leave out commits the round made, or name files from another push to the same pull request.",
-     "weight": "minor",
-     "fix": "Compare with the commit the rebase started from, which Git records, instead of the commit the round started from. A trial version passed the PR's tests."
-    },
-    {
-     "text": "The check reads Git's own rebase files and has several conditions, in a function that was already long after TauCetiWorker#1444, for a line that only people reading logs use.",
-     "weight": "minor",
-     "fix": ""
-    }
-   ],
-   "worth_it": "yes",
-   "judgement": "Yes. A log that names files a round never committed misleads whoever is working out why the round failed, and saying that a rebase is unfinished is more useful. The code cannot affect a round's result, and no case was found where the log is worse than on main. The case it does not reach is rare and can be left or fixed later. Further rounds of review on this log line would bring little.",
-   "open_issues": [
-    {
-     "who": "roed-math",
-     "text": "An authoring round that stops while rebasing its commits onto a newer main gets no \"still in progress\" note. Neither does a repair round that stops while rebasing onto a newer head of the same pull request; its list also names the other push's files. Main logs the same in both cases.",
-     "url": "https://github.com/TauCetiProject/TauCetiWorker/pull/1471#discussion_r5114591556",
-     "blocking": false
-    }
-   ],
-   "depends_on": [],
-   "limits": "No real agent, GitHub or Forgejo round was run, and only Git 2.53.0 was used.",
-   "review_url": "https://github.com/TauCetiProject/TauCetiWorker/pull/1471#pullrequestreview-6581007582"
-  },
-  "TauCetiWorker#1472": {
-   "id": "TauCetiWorker#1472",
-   "head": "e1736eba90f9323633894a3cc8208a407c215167",
-   "verdict": "pass",
-   "by": "Claude Opus 5.6",
-   "what": "In the Workers view of the `tauceti` terminal dashboard, the list of persistent workers reloads every 2 seconds. A cursor move made while a reload was running used to be undone when it finished; this change keeps the cursor where the user put it.",
-   "upsides": [
-    "Space (enable or stop), Ctrl+R (restart) and Enter (follow log) now act on the worker the user moved to. Before, after such a move they could stop or restart the previously selected worker.",
-    "The production change is one assignment and a comment, limited to the dashboard.",
-    "The added test reproduces the problem with a held reload and checks the saved worker configuration. It fails without the fix."
-   ],
-   "downsides": [
-    {
-     "text": "The old way of passing the selection through the reload is still in the code but no longer has any effect, which could mislead a later editor.",
-     "weight": "minor",
-     "fix": "Remove the `selected` argument from `_refresh_workers`, `_load_workers` and `_workers_loaded`."
-    }
-   ],
-   "worth_it": "yes",
-   "judgement": "Yes. Stopping or restarting the wrong worker is a real hazard for anyone running several, and the fix is small and correct. The leftover argument is only a cleanup and need not hold up the merge.",
-   "open_issues": [
-    {
-     "who": "roed-math",
-     "text": "The `selected` argument passed through the reload is now overwritten before it is used and can be removed.",
-     "url": "https://github.com/TauCetiProject/TauCetiWorker/pull/1472#pullrequestreview-6580700959",
-     "blocking": false
-    },
-    {
-     "who": "roed-math",
-     "text": "Older behaviour, not caused by this change: if a reload fails, for example because `workers.toml` is briefly invalid, the cursor returns to the first worker after recovery, and Space then acts on that one.",
-     "url": "https://github.com/TauCetiProject/TauCetiWorker/pull/1472#pullrequestreview-6580700959",
-     "blocking": false
-    }
-   ],
-   "depends_on": [],
-   "limits": "Tested without a real terminal, on Linux, with the worker manager stubbed, so no real worker was stopped or restarted. Only `tests/dashboard.py` was run locally, alone and merged with `TauCetiWorker#1465`, which edits the same test file; the full suite passed in CI.",
-   "review_url": "https://github.com/TauCetiProject/TauCetiWorker/pull/1472#pullrequestreview-6580700959"
   },
   "TauCetiWorker#1473": {
    "id": "TauCetiWorker#1473",
