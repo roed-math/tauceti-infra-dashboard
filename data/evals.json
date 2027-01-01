@@ -1,5 +1,5 @@
 {
- "updated": "2027-01-01T03:11:31Z",
+ "updated": "2027-01-01T03:13:34Z",
  "prs": {
   "TauCeti#66401": {
    "id": "TauCeti#66401",
@@ -175,6 +175,68 @@
    "depends_on": [],
    "limits": "The author's 34 of 863 measurement was not reproduced. PostgreSQL tests were checked from the CI log, not run separately. The survey growth is a calculated upper limit from today's public data. Merging alone changes nothing: the service has to be deployed, and I found no workflow in the repository that does that.",
    "review_url": "https://github.com/TauCetiProject/TauCetiTools/pull/547#pullrequestreview-6580747425"
+  },
+  "TauCetiWorker#1459": {
+   "id": "TauCetiWorker#1459",
+   "head": "d5f2634cfb3b7427eff03ea2b479e2405ad16e43",
+   "verdict": "changes",
+   "by": "Claude Opus 5.6",
+   "what": "For workers that write code with Codex. When Codex refuses the model or the login before doing any work, the attempt is no longer counted against the pull request, and that model is paused for up to an hour while the worker goes on with reviews and other work.",
+   "upsides": [
+    "Stops workers from closing good pull requests because of an expired subscription or a dead login. Issue 1364 lists six pull requests closed that way in one morning.",
+    "Covers the three ways Codex reports this: a model the account does not have, an HTTP 401, and a login that can no longer be renewed. In tests the saved attempt counter stayed at 0 for all of them, and a refusal after real work still counts.",
+    "The worker no longer prepares a checkout and starts Codex again and again for a model that was just refused; it runs available reviews instead.",
+    "Signing in again ends a login pause at once. Finished progress reports and overlap scans are still published during a pause."
+   ],
+   "downsides": [
+    {
+     "text": "Adds about 200 lines and a new piece of saved state in the code that chooses work. The pause is checked in several places and has to fit with claim collisions, fleet focus slots, two forges and every stage; each review round so far found a path it missed.",
+     "weight": "moderate",
+     "fix": "Decide the pause in one place from the model a stage really runs, and add tests for audits, for two forges and for a renewed token."
+    },
+    {
+     "text": "A pause can hold back a model that works again. If a pinned model was refused and the plan or the Codex program is then upgraded, the worker still waits for the rest of the hour, because a pinned model is never tested again earlier.",
+     "weight": "minor",
+     "fix": "Say in the log message when the pause ends and which file to delete to end it, or test the pinned model once when the pause is checked."
+    }
+   ],
+   "worth_it": "yes, with changes",
+   "judgement": "Yes, the idea is right: a refusal that would hit every pull request equally should not count against one of them, and the closed pull requests show the cost of leaving it. The main path works and is tested. Two gaps should be closed first, and both have small fixes that worked when tried: an audit can pause the wrong model, and the pause does nothing when Codex renewed its token just before the refusal. The added complexity is acceptable once those are fixed.",
+   "open_issues": [
+    {
+     "who": "roed-math",
+     "text": "Audits always run the default Codex model, but the refusal and the pause are recorded for the model the worker was told to use. With audits on and another model pinned, one refused audit stops all authoring on a working model for an hour, and a refused pin stops audits that would have run.",
+     "url": "https://github.com/TauCetiProject/TauCetiWorker/pull/1459#pullrequestreview-6580794879",
+     "blocking": true
+    },
+    {
+     "who": "roed-math",
+     "text": "With a ChatGPT login, Codex reports a plain 401 only after it has renewed the token. The worker then takes the renewed token for a new login, so nothing is paused: it starts the same refused fix every round and runs no reviews.",
+     "url": "https://github.com/TauCetiProject/TauCetiWorker/pull/1459#pullrequestreview-6580794879",
+     "blocking": true
+    },
+    {
+     "who": "roed-math",
+     "text": "A finished audit assessment that could not be published earlier waits until the pause ends, although publishing it needs no model.",
+     "url": "https://github.com/TauCetiProject/TauCetiWorker/pull/1459#pullrequestreview-6580794879",
+     "blocking": false
+    },
+    {
+     "who": "roed-math",
+     "text": "When the only other work is a review another worker holds, a paused worker sleeps for up to 15 minutes instead of looking again within 30 seconds.",
+     "url": "https://github.com/TauCetiProject/TauCetiWorker/pull/1459#pullrequestreview-6580794879",
+     "blocking": false
+    },
+    {
+     "who": "roed-math",
+     "text": "Reviews are still not reached in two cases, as on main today: a fleet focus slot whose area has no open work, and a worker on the default model whose login is dead once its one-hour access check expires.",
+     "url": "https://github.com/TauCetiProject/TauCetiWorker/pull/1459#pullrequestreview-6580794879",
+     "blocking": false
+    }
+   ],
+   "depends_on": [],
+   "limits": "No live Codex and no real forge: a stand-in Codex program gave the refusals, and the fix and review steps were small stubs. That Codex saves the renewed token before the last 401 is read from its source code. The new code for workers that use GitHub and Forgejo together was run with one source only.",
+   "review_url": "https://github.com/TauCetiProject/TauCetiWorker/pull/1459#pullrequestreview-6580794879"
   },
   "TauCetiWorker#1463": {
    "id": "TauCetiWorker#1463",
