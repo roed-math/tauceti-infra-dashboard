@@ -1,5 +1,5 @@
 {
- "updated": "2027-01-01T03:42:02Z",
+ "updated": "2027-01-01T03:43:54Z",
  "prs": {
   "TauCetiWorker#1340": {
    "id": "TauCetiWorker#1340",
@@ -745,6 +745,55 @@
    "open_issues": [],
    "depends_on": [],
    "limits": "The live setting on chungus5 was not checked. One CI job (`macos-live-use`) was cancelled after 15 minutes; it cannot be affected by a documentation line."
+  },
+  "TauCetiWorker#1451": {
+   "id": "TauCetiWorker#1451",
+   "head": "11a49e98aecd7def31159d170ee4ee2af4b76e18",
+   "verdict": "pass",
+   "by": "Claude Opus 5.6",
+   "what": "For workers with audit rounds on: each round now also reads on through the older closed pull requests of GitHub and Forgejo, from a saved position, to find landed work for the sections it may audit. Until now a worker saw only the newest 200 landings (about 7 hours' worth) and those an assessment already cites.",
+   "upsides": [
+    "Closes a real gap: work that landed before a worker's first audit round, or while it was stopped, could stay out of the audit queue for good.",
+    "The history only says where to look. Each pull request is still read and verified before it counts, so this adds no new way for wrong evidence to get in.",
+    "The cost is bounded: at most 20 pages a source and round, inside the existing limit of 40 detailed reads, and one GraphQL point for each GitHub page.",
+    "A failed page costs only that page and does not end the round."
+   ],
+   "downsides": [
+    {
+     "text": "The first pass is slow: about 37 rounds on GitHub, oldest first, so landings from just before a worker started are found last. Rounds come at most every 48 minutes at the default budget of 30 audits a day, so that is at least 30 hours. Several workers on one account share those 30 audits and each makes its own pass, so it takes longer for them.",
+     "weight": "moderate",
+     "fix": "Let an account's workers on one host share the history, or read a few pages from the newest end first. Neither has to come before merging."
+    },
+    {
+     "text": "It adds a good deal of subtle code to `landings`, which was already hard to follow: three more saved tables, a third class of reads with its own share, and a Forgejo position that must allow for rows moving between pages. Three rounds of review each found a landing it could miss.",
+     "weight": "moderate",
+     "fix": "Move the history into a module of its own later. Random simulations now find no missed landing."
+    },
+    {
+     "text": "The saved GitHub position is a token in GitHub's own format. If GitHub stops accepting it, the search for older landings stops in every worker, with only a log line to show for it.",
+     "weight": "minor",
+     "fix": "Start the pass again when GitHub answers that the cursor is invalid."
+    }
+   ],
+   "worth_it": "yes",
+   "judgement": "Yes. An audit queue that leaves out landed work is misleading, and neither forge's search can fill the gap, so reading the history in order is the sensible way to do it. The backlog looks manageable: in a random sample of 763 closed GitHub pull requests, 12 would be noted and 2 name a section that is queued today, which suggests roughly 1,200 and 200 in all. The slow first pass and the added complexity are acceptable, because a worker without the history would not find these landings at all. The failing CI test is an unrelated timing fault that also fails on a branch without this change.",
+   "open_issues": [
+    {
+     "who": "roed-math",
+     "text": "If GitHub rejects the saved cursor, the history never advances again; the cursor should be dropped on that error.",
+     "url": "https://github.com/TauCetiProject/TauCetiWorker/pull/1451#issuecomment-8272339529",
+     "blocking": false
+    },
+    {
+     "who": "roed-math",
+     "text": "No test checks the GraphQL query text, the base-branch filter or the 10-minute settling time.",
+     "url": "https://github.com/TauCetiProject/TauCetiWorker/pull/1451#issuecomment-8272339529",
+     "blocking": false
+    }
+   ],
+   "depends_on": [],
+   "limits": "No full first pass against the live forges and no real audit round. The backlog figures are rough estimates from a small sample. The rest of the test suite was taken from CI.",
+   "review_url": "https://github.com/TauCetiProject/TauCetiWorker/pull/1451#issuecomment-8272339529"
   },
   "TauCetiWorker#1452": {
    "id": "TauCetiWorker#1452",
