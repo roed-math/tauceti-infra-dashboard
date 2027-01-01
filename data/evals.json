@@ -1,5 +1,5 @@
 {
- "updated": "2027-01-01T03:01:24Z",
+ "updated": "2027-01-01T03:03:15Z",
  "prs": {
   "TauCetiWorker#1464": {
    "id": "TauCetiWorker#1464",
@@ -47,47 +47,6 @@
    ],
    "depends_on": [],
    "limits": "Not checked: macOS, a real kernel out-of-memory kill, a real systemd unit, and a live Forgejo. The kill cases were run on Linux against a fake Forgejo."
-  },
-  "TauCetiWorker#1469": {
-   "id": "TauCetiWorker#1469",
-   "head": "8249a00634363b8667f31c1752f87670c8608d7d",
-   "verdict": "pass",
-   "by": "Claude Opus 5.6",
-   "what": "When an author disputes a review finding on an `awaiting-author` PR, review workers now pick the reply up even if the shared GitHub mirror has not yet listed all of that PR's review comments. Until now such a PR was skipped, so the author's worker waited for an answer nobody was going to give.",
-   "upsides": [
-    "It removes a real stall. TauCeti#75491 had a reply posted at 04:58 UTC on 30 December that its scoreboard shows as answered only around midnight, 19 hours later.",
-    "The gap is common. In a mirror survey of 3,025 open PRs on 1 January, 798 had incomplete review comments, 111 of them labelled `awaiting-author`. One of those (TauCeti#77730) had an unanswered reply at that moment, and it is exactly the one this change adds.",
-    "The code change is small (11 lines in `survey.py`) and keeps the existing limits: contest caps, claims, the reviewer-trust filter and the checks against GitHub just before a review starts."
-   ],
-   "downsides": [
-    {
-     "text": "If the mirror missed that a reply was deleted or that a newer one exists, workers offer the PR on every survey and decline it after two GitHub reads each, until the mirror catches up. This looks rare: for all 111 affected PRs, the mirror's newest reply matched GitHub's.",
-     "weight": "minor",
-     "fix": "At dispatch, switch to the newer reply that was just read instead of declining, and note a deleted reply for a while on the host. This can be a separate change."
-    },
-    {
-     "text": "If the mirrored scoreboard is out of date, a reply that was already answered can start the review engine once every six hours per host (per worker where the shared directory is not set), normally without a model run.",
-     "weight": "minor",
-     "fix": "The root cause is the mirror rechecking edited comments late, reported in TauCetiTools#545."
-    },
-    {
-     "text": "The review survey gets one more special case for incomplete mirror data, next to the two it already had, so the rules for when a dispute is offered are now spread over three places.",
-     "weight": "minor",
-     "fix": ""
-    }
-   ],
-   "worth_it": "yes",
-   "judgement": "Yes, this is a good idea. It closes a gap where a PR could wait most of a day with neither side acting, and it only acts when the mirror's data is enough to say that the reply is unanswered. Everything is checked again before a review is paid for, so the remaining costs are a few extra reads or an occasional engine start without a model run. Those are acceptable, and the lasting fix for both lies in the mirror, not here.",
-   "open_issues": [
-    {
-     "who": "roed-math",
-     "text": "A reply that GitHub no longer shows as the newest is offered and declined on every survey until the mirror catches up; the description names this cost too.",
-     "url": "URL",
-     "blocking": false
-    }
-   ],
-   "depends_on": [],
-   "limits": "No real review engine or model was run, and the full test suite was not run on a merge with current `main` (the changed test module and five related ones were). The live comparison is a single snapshot."
   },
   "TauCeti#66401": {
    "id": "TauCeti#66401",
@@ -261,6 +220,48 @@
    "depends_on": [],
    "limits": "Only this test was run, on Linux, not the full suite or macOS; the PR's own CI is green. This test was not the cause of any of 19 recent failed CI runs that were checked, so how often the problem occurred in practice is unknown.",
    "review_url": "https://github.com/TauCetiProject/TauCetiWorker/pull/1466#pullrequestreview-6580708956"
+  },
+  "TauCetiWorker#1469": {
+   "id": "TauCetiWorker#1469",
+   "head": "8249a00634363b8667f31c1752f87670c8608d7d",
+   "verdict": "pass",
+   "by": "Claude Opus 5.6",
+   "what": "When an author disputes a review finding on an `awaiting-author` PR, review workers now pick the reply up even if the shared GitHub mirror has not yet listed all of that PR's review comments. Until now such a PR was skipped, so the author's worker waited for an answer nobody was going to give.",
+   "upsides": [
+    "It removes a real stall. TauCeti#75491 had a reply posted at 04:58 UTC on 30 December that its scoreboard shows as answered only around midnight, 19 hours later.",
+    "The gap is common. In a mirror survey of 3,025 open PRs on 1 January, 798 had incomplete review comments, 111 of them labelled `awaiting-author`. One of those (TauCeti#77730) had an unanswered reply at that moment, and it is exactly the one this change adds.",
+    "The code change is small (11 lines in `survey.py`) and keeps the existing limits: contest caps, claims, the reviewer-trust filter and the checks against GitHub just before a review starts."
+   ],
+   "downsides": [
+    {
+     "text": "If the mirror missed that a reply was deleted or that a newer one exists, workers offer the PR on every survey and decline it after two GitHub reads each, until the mirror catches up. This looks rare: for all 111 affected PRs, the mirror's newest reply matched GitHub's.",
+     "weight": "minor",
+     "fix": "At dispatch, switch to the newer reply that was just read instead of declining, and note a deleted reply for a while on the host. This can be a separate change."
+    },
+    {
+     "text": "If the mirrored scoreboard is out of date, a reply that was already answered can start the review engine once every six hours per host (per worker where the shared directory is not set), normally without a model run.",
+     "weight": "minor",
+     "fix": "The root cause is the mirror rechecking edited comments late, reported in TauCetiTools#545."
+    },
+    {
+     "text": "The review survey gets one more special case for incomplete mirror data, next to the two it already had, so the rules for when a dispute is offered are now spread over three places.",
+     "weight": "minor",
+     "fix": ""
+    }
+   ],
+   "worth_it": "yes",
+   "judgement": "Yes, this is a good idea. It closes a gap where a PR could wait most of a day with neither side acting, and it only acts when the mirror's data is enough to say that the reply is unanswered. Everything is checked again before a review is paid for, so the remaining costs are a few extra reads or an occasional engine start without a model run. Those are acceptable, and the lasting fix for both lies in the mirror, not here.",
+   "open_issues": [
+    {
+     "who": "roed-math",
+     "text": "A reply that GitHub no longer shows as the newest is offered and declined on every survey until the mirror catches up; the description names this cost too.",
+     "url": "https://github.com/TauCetiProject/TauCetiWorker/pull/1469#pullrequestreview-6580755219",
+     "blocking": false
+    }
+   ],
+   "depends_on": [],
+   "limits": "No real review engine or model was run, and the full test suite was not run on a merge with current `main` (the changed test module and five related ones were). The live comparison is a single snapshot.",
+   "review_url": "https://github.com/TauCetiProject/TauCetiWorker/pull/1469#pullrequestreview-6580755219"
   },
   "TauCetiWorker#1471": {
    "id": "TauCetiWorker#1471",
