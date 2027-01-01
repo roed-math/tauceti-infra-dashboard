@@ -1,5 +1,5 @@
 {
- "updated": "2027-01-01T04:11:40Z",
+ "updated": "2027-01-01T04:25:09Z",
  "prs": {
   "TauCeti#66401": {
    "id": "TauCeti#66401",
@@ -895,14 +895,14 @@
    "open_issues": [
     {
      "who": "roed-math",
-     "text": "On a busy machine the `click-across` sequence can report a difference that is not there, because the page keeps its camera for only one second after a click.",
-     "url": "https://github.com/TauCetiProject/TauCetiWebsite/pull/88#pullrequestreview-6580942998",
+     "text": "On a busy machine the `click-across` sequence can report a difference that is not there, because the page keeps its camera for only one second after a click. roy7 agrees and will fix this in the next pull request of the series.",
+     "url": "https://github.com/TauCetiProject/TauCetiWebsite/pull/88#issuecomment-8272814777",
      "blocking": false
     },
     {
      "who": "roed-math",
-     "text": "If the SVG page is slow while it is being recorded, the record is kept and can make later runs fail until it is made again. Records are off by default.",
-     "url": "https://github.com/TauCetiProject/TauCetiWebsite/pull/88#pullrequestreview-6580942998",
+     "text": "If the SVG page is slow while it is being recorded, the record is kept and can make later runs fail until it is made again. Records are off by default. roy7 agrees and will fix this in the next pull request of the series.",
+     "url": "https://github.com/TauCetiProject/TauCetiWebsite/pull/88#issuecomment-8272814777",
      "blocking": false
     },
     {
