@@ -1,54 +1,6 @@
 {
- "updated": "2027-01-01T03:55:43Z",
+ "updated": "2027-01-01T03:56:03Z",
  "prs": {
-  "TauCetiWorker#1340": {
-   "id": "TauCetiWorker#1340",
-   "head": "46ecc2eed1a4529b807d06c4d58cda064ee4c8e6",
-   "verdict": "pass",
-   "by": "Claude Opus 5.6",
-   "what": "Before a round on a worker's own host, the worker copies the host's shared Mathlib build into its private Lake store (the folder where Lake looks for finished build outputs). Lake then finds every Mathlib module there and no longer copies Mathlib into the round's temporary layer. It concerns workers that use the shared Mathlib build, each time they meet a new Mathlib version.",
-   "upsides": [
-    "Saves about 6 GB of temporary disk space and writing per worker for each new Mathlib version, by the author's measurement on one host. Without it, Lake changes the permissions of each Mathlib file once, and that makes the system copy the whole file.",
-    "The effect is real with Lake itself. On a small test package with Lean 4.37.0 and 4.38.0-rc2 (the version Tau Ceti uses now), Lake touched all 21 outputs of the dependency without this change and none with it. The records written were the same as Lake's own, and rebuilding a changed module afterwards worked.",
-    "Both problems from the first review are fixed: removing an old Mathlib version can no longer break the current one, and a rebuild no longer tries to write into the read-only shared build.",
-    "If the copying fails, the round goes on and Lake behaves as before. Nothing happens on hosts without the shared build or with Lake's artifact cache off."
-   ],
-   "downsides": [
-    {
-     "text": "Each worker still keeps its own full copy of Mathlib, about 7 GB per version, as before. The first version of this change used links and would have saved that too, but links were unsafe. Copies of old versions stay until the store is cleared, normally after three days.",
-     "weight": "moderate",
-     "fix": "Where the file system supports it, make the copies share disk blocks with the original (reflinks). They would then cost almost nothing and stay independent."
-    },
-    {
-     "text": "The worker now writes Lake's internal store format itself (file names, record layout, version number). If a future Lake changes the format, the seeding could stop helping without anyone noticing, since the tests only imitate Lake.",
-     "weight": "minor",
-     "fix": "Add a small test that runs a real `lake build` on a tiny package, and log it when Lake still saves Mathlib files after seeding."
-    },
-    {
-     "text": "All Mathlib modules are copied before the round's own preparation starts (about 30 seconds on the author's host), including modules Tau Ceti does not use and in rounds that then stop for another reason.",
-     "weight": "minor",
-     "fix": ""
-    }
-   ],
-   "worth_it": "yes",
-   "judgement": "A good change. It removes a wasteful copy that the project's own documentation lists as a known problem, it is limited to one place, and it fails safely. The gain is smaller than the description suggests, because the permanent 7 GB per worker remains. The changes-requested review of 20 December still stands on GitHub, but both of its points are fixed at this head.",
-   "open_issues": [
-    {
-     "who": "Claude Opus 5.6",
-     "text": "The pull request's description still explains the first version: symbolic links, why they were chosen, and what happens when they dangle. The code now makes copies. It should be corrected so that the record is right.",
-     "url": "https://github.com/TauCetiProject/TauCetiWorker/pull/1340",
-     "blocking": false
-    },
-    {
-     "who": "Claude Opus 5.6",
-     "text": "One new test (`test_p2_lake_save_chmod_succeeds_while_the_pool_is_read_only`) fails instead of being skipped on a machine that has `bwrap` but does not allow user namespaces.",
-     "url": "https://github.com/TauCetiProject/TauCetiWorker/pull/1340",
-     "blocking": false
-    }
-   ],
-   "depends_on": [],
-   "limits": "Not tried with a real Mathlib build or in a live round; the disk savings and the 30 seconds are the author's figures, and the live measurement was made with an earlier, link-based version. The test that needs a read-only mount could not run in the test environment. The other seeding tests and the pruning tests pass on current main with this change merged; 26 of the 92 shared-Mathlib tests were skipped there. The macOS check on this commit did not run because no machine was available."
-  },
   "TauCeti#66401": {
    "id": "TauCeti#66401",
    "head": "efb1923db742424103775f841e0c04103abc8499",
@@ -1053,6 +1005,67 @@
    "depends_on": [],
    "limits": "Tried with Pi 1.12.0 and 0.73.1 against a local test endpoint only: no paid provider, no real round on GitHub, no macOS. The macOS check on this commit did not run because no machine was available. Fourteen modules of the full test suite fail in the test environment, and the same modules fail there without this change.",
    "review_url": "https://github.com/TauCetiProject/TauCetiWorker/pull/1299#pullrequestreview-6580880107"
+  },
+  "TauCetiWorker#1340": {
+   "id": "TauCetiWorker#1340",
+   "head": "46ecc2eed1a4529b807d06c4d58cda064ee4c8e6",
+   "verdict": "pass",
+   "by": "Claude Opus 5.6",
+   "what": "Before a round on a worker's own host, the worker copies the host's shared Mathlib build into its private Lake store (the folder where Lake looks for finished build outputs). Lake then finds every Mathlib module there and no longer copies Mathlib into the round's temporary layer. It concerns workers that use the shared Mathlib build, each time they meet a new Mathlib version.",
+   "upsides": [
+    "Saves about 6 GB of temporary disk space and writing per worker for each new Mathlib version, by the author's measurement on one host. Without it, Lake changes the permissions of each Mathlib file once, and that makes the system copy the whole file.",
+    "The effect is real with Lake itself. On a small test package with Lean 4.37.0 and 4.38.0-rc2 (the version Tau Ceti uses now), Lake changed and copied all 21 outputs of the dependency without this change and none with it. The records written were the same as Lake's own.",
+    "Both problems from the first review are fixed, checked with a real Lake. With the earlier version, removing an old Mathlib version made the next build fail; now it passes. A rebuild no longer touches the shared build.",
+    "If the copying fails, for example because the disk is full, the round goes on, no damaged file is left, and the next round completes the work. Nothing happens on hosts without the shared build or with Lake's artifact cache off."
+   ],
+   "downsides": [
+    {
+     "text": "Each worker still keeps its own full copy of Mathlib, about 7 GB per version, as before. The first version of this change used links and would have saved that too, but links were unsafe. Copies of old versions stay until the store is cleared, normally after three days.",
+     "weight": "moderate",
+     "fix": "Where the file system supports it, make the copies share disk blocks with the original (reflinks). They would then cost almost nothing and stay independent."
+    },
+    {
+     "text": "The worker now writes Lake's internal store format itself (file names, record layout, version number). If a future Lake changes the format, the seeding could stop helping without anyone noticing, since the tests only imitate Lake.",
+     "weight": "minor",
+     "fix": "Add a small test that runs a real `lake build` on a tiny package; the follow-up review did this by hand."
+    },
+    {
+     "text": "All Mathlib modules are copied before the round's own preparation starts (about 30 seconds on the author's host), including modules Tau Ceti does not use and in rounds that then stop for another reason.",
+     "weight": "minor",
+     "fix": ""
+    }
+   ],
+   "worth_it": "yes",
+   "judgement": "A good change. It removes a wasteful copy that the project's own documentation lists as a known problem, it is limited to one place, and it fails safely. The gain is smaller than the description suggests, because the permanent 7 GB per worker remains. What is still open concerns tests, documentation and a rarely used setting, and need not hold up the merge.",
+   "open_issues": [
+    {
+     "who": "roed-math",
+     "text": "The pull request's description still explains the first version: symbolic links, why they were chosen, and what happens when they dangle. The code now makes copies. `docs/plans/no-private-builds.md` also still lists this work as to be done.",
+     "url": "https://github.com/TauCetiProject/TauCetiWorker/pull/1340#pullrequestreview-6580957804",
+     "blocking": false
+    },
+    {
+     "who": "roed-math",
+     "text": "With `TAUCETI_CACHE_SERVICE` set to empty (Tau Ceti's own build cache switched off), the copying step is skipped, so those rounds keep the old, wasteful behaviour. The documentation does not say so.",
+     "url": "https://github.com/TauCetiProject/TauCetiWorker/pull/1340#pullrequestreview-6580957804",
+     "blocking": false
+    },
+    {
+     "who": "roed-math",
+     "text": "The test that the worker really starts the copying checks only the order of two steps: it still passes when the call is changed so that nothing is copied.",
+     "url": "https://github.com/TauCetiProject/TauCetiWorker/pull/1340#pullrequestreview-6580957804",
+     "blocking": false
+    },
+    {
+     "who": "roed-math",
+     "text": "One new test fails instead of being skipped on a machine that has `bwrap` but does not allow user namespaces.",
+     "url": "https://github.com/TauCetiProject/TauCetiWorker/pull/1340#pullrequestreview-6580957804",
+     "blocking": false
+    }
+   ],
+   "depends_on": [],
+   "limits": "Not tried in a live round or with a full Mathlib build; the disk savings and the 30 seconds are the author's figures, and the live measurement was made with an earlier, link-based version. That current Mathlib builds record their outputs in the expected form is an assumption; a build for Lean 4.35.0 does. The test that needs a read-only mount could not run in the test environment, and 26 of the 92 shared-Mathlib tests were skipped there. The macOS check on this commit did not run because no machine was available.",
+   "review_url": "https://github.com/TauCetiProject/TauCetiWorker/pull/1340#pullrequestreview-6580957804"
   },
   "TauCetiWorker#1383": {
    "id": "TauCetiWorker#1383",
