@@ -1,5 +1,5 @@
 {
- "updated": "2027-01-01T22:35:14Z",
+ "updated": "2027-01-01T23:03:58Z",
  "prs": {
   "TauCeti#66401": {
    "id": "TauCeti#66401",
@@ -2068,7 +2068,7 @@
   },
   "TauCetiWorker#1477": {
    "id": "TauCetiWorker#1477",
-   "head": "c7d1e5d92bb3d345bd04fd6efd3322129baad191",
+   "head": "ad42e65e3504782b72a32ecee5350abd782ab6bc",
    "verdict": "pass",
    "by": "Claude Opus 5.6",
    "what": "Before each round, a worker links CI's compiled TauCeti files into its own store and writes small index files that tell Lake where they are. This change makes that step cheaper when little has changed: it lists each directory once instead of looking up about 900,000 files one by one, and it skips work whose result is normally empty.",
@@ -2077,7 +2077,7 @@
     "The result is the same. On 480 deliberately damaged test stores, two rounds each, this version and `main` left identical files, links and counters.",
     "It notices when files disappear from the worker's store while the step runs, and repairs that before the round continues. `main` has no such check.",
     "Recovery holds up: a step killed at any point is put right by the next one, whether that runs the new or the old version.",
-    "The tests are good: 12 new ones, and the suite caught 13 of 15 faults that I put into the new code."
+    "The tests are good: 14 new ones. They now also catch the one fault that mattered among those I put into the first version and they had missed."
    ],
    "downsides": [
     {
@@ -2088,7 +2088,7 @@
     {
      "text": "If the step is killed outright, index files not yet written are lost, where `main` had already written a basic form of them. Between rounds this does not matter, because the next round writes them. If it happens during a round, when the agent's verification runs the step again, Lake compiles those modules in that round instead of unpacking them.",
      "weight": "minor",
-     "fix": "Mention it among the accepted costs in the description."
+     "fix": "None needed. The description now lists this among the accepted costs."
     },
     {
      "text": "Each worker uses about 90 MB more memory during this step, and for a short time about 200 MB more. That matters only on small hosts that run many workers.",
@@ -2107,30 +2107,11 @@
     }
    ],
    "worth_it": "yes",
-   "judgement": "Yes. The step runs before every round on every worker, and most of its time went into confirming that nothing had changed. The saving is real, and I found no case where the new version misses a problem that `main` would have caught. The price is somewhat more intricate code in a file that is already complicated, which the tests and comments make acceptable. The open points are small and can follow later.",
-   "open_issues": [
-    {
-     "who": "roed-math",
-     "text": "If another process writes a good index file while this step runs, and the step then fails, the good file is replaced by the basic form. The next round repairs it. A short fix is suggested in the review.",
-     "url": "https://github.com/TauCetiProject/TauCetiWorker/pull/1477#discussion_r5119258426",
-     "blocking": false
-    },
-    {
-     "who": "roed-math",
-     "text": "The description does not say that killing the step during a round makes Lake compile the remaining modules in that round.",
-     "url": "https://github.com/TauCetiProject/TauCetiWorker/pull/1477#discussion_r5119258429",
-     "blocking": false
-    },
-    {
-     "who": "roed-math",
-     "text": "The description says that an archive which is being written can no longer stop a round once the worker has its own link to it. That is true only while the shared pool still holds the unpacked files; otherwise the round still stops, which is the safe outcome. No test covers this.",
-     "url": "https://github.com/TauCetiProject/TauCetiWorker/pull/1477#pullrequestreview-6586451042",
-     "blocking": false
-    }
-   ],
+   "judgement": "Yes. The step runs before every round on every worker, and most of its time went into confirming that nothing had changed. The saving is real, and I found no case where the new version misses a problem that `main` would have caught. The price is somewhat more intricate code in a file that is already complicated, which the tests and comments make acceptable. The three small points from the first review have been dealt with.",
+   "open_issues": [],
    "depends_on": [],
-   "limits": "The author's timings at full size were not repeated. The comparison with `main` used small made-up stores and stand-ins for two of Lean's tools; only the existing small tests used real Lake. The pool's own cleanup under disk pressure was not run against it. Two tests could not run in the sandbox, but pass in CI.",
-   "review_url": "https://github.com/TauCetiProject/TauCetiWorker/pull/1477#pullrequestreview-6586451042"
+   "limits": "The author's timings at full size were not repeated. The comparison with `main` used small made-up stores and stand-ins for two of Lean's tools; only small tests used real Lake. The pool's own cleanup under disk pressure was not run against it. The CI job `test (portable)` was still running at the last check; the other jobs pass.",
+   "review_url": "https://github.com/TauCetiProject/TauCetiWorker/pull/1477#pullrequestreview-6586591542"
   },
   "TauCetiWorker#673": {
    "id": "TauCetiWorker#673",
