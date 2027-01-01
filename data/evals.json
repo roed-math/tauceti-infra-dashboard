@@ -1,5 +1,5 @@
 {
- "updated": "2027-01-01T03:48:21Z",
+ "updated": "2027-01-01T03:50:00Z",
  "prs": {
   "TauCetiWorker#1340": {
    "id": "TauCetiWorker#1340",
@@ -507,6 +507,127 @@
    "depends_on": [],
    "limits": "No worker was run on the new lists, and the mathematics of the 68 added sections was not judged. All other earlier review findings were checked and are fixed.",
    "review_url": "https://github.com/TauCetiProject/TauCetiRoadmap/pull/10320#issuecomment-8272370607"
+  },
+  "TauCetiRoadmap#7618": {
+   "id": "TauCetiRoadmap#7618",
+   "head": "d60d1f1c3e677aaa4216bb5d44c6451a3ba838ca",
+   "verdict": "pass",
+   "by": "Claude Opus 5.6",
+   "what": "The `sections` check fails a roadmap PR that cites a section which does not exist. Since `TauCetiRoadmap#7540`, a citation of a new roadmap in another open PR is reported as PENDING, not as an error, when the PR's description names that other PR in its depends-on block. This PR does the same for sections that the other PR adds to a roadmap already on `main`.",
+   "upsides": [
+    "It removes false failures on chains of dependent roadmap PRs. Repeating the workflow's steps on `TauCetiRoadmap#7192` with today's `main` gives 19 errors with the current script and none with this one; all 20 citations are PENDING.",
+    "Authors and repair agents no longer have a reason to reword or drop a correct citation to get past the check, which silently removes the dependency from the section graph.",
+    "It is careful about what it believes. Only the README and metadata of the other PR are read, nothing of it runs, the PR's own edits win, two conflicting suppliers are both ignored, and a dependency cycle through the other PR is still an error.",
+    "Without a depends-on block nothing changes. With one, fetching the extra history took under a second."
+   ],
+   "downsides": [
+    {
+     "text": "The other PR's branch is read as it stands, even if it has already merged, and the workflow does not check whether it is still open. If `main` has renumbered or removed a section that this branch still has, a citation of the old number is reported as PENDING and the check passes; today it fails, correctly. And if a merged and an open PR both changed the cited roadmap and `main` has edited it since, neither is read, so the false failure comes back. Both were reproduced with small test repositories. Of the 273 open PRs with a depends-on block, 114 still name a PR that has merged.",
+     "weight": "moderate",
+     "fix": "Let the workflow skip PRs in the block that are no longer open, as `TauCetiRoadmapWorker#190` does. For branches older than the change on `main`, count a section as supplied only if the merge base lacks it. Both can be a later PR."
+    },
+    {
+     "text": "The roadmap worker checks roadmaps with its own handling of other PRs, which covers only added roadmaps. Until that changes, it reports these citations as unresolved while CI passes.",
+     "weight": "minor",
+     "fix": "Merge `TauCetiRoadmapWorker#190`, which passes the other PRs' heads to this script."
+    },
+    {
+     "text": "About 100 more lines in a script whose rules are already intricate (which version of a roadmap is read, and when).",
+     "weight": "minor",
+     "fix": ""
+    }
+   ],
+   "worth_it": "yes",
+   "judgement": "Yes. It completes a rule that is already on `main`: without it, a PR that builds on new sections of an existing roadmap fails the check, while one that builds on a new roadmap passes. It works on the PR it was written for. The gap with merged or outdated branches can let a wrong citation through, but the `sections` check is not required for merging and the fix is small, so it can follow in a second PR.",
+   "open_issues": [
+    {
+     "who": "Claude Opus 5.6",
+     "text": "The depends-on block may name PRs that have merged, and their old branches are still read. That can turn a correct UNRESOLVED error into PENDING after `main` renumbers a section, and can stop an open PR's sections from being read. Not yet reported on the PR.",
+     "url": "https://github.com/TauCetiProject/TauCetiRoadmap/pull/7618",
+     "blocking": false
+    },
+    {
+     "who": "GitHub",
+     "text": "It needs a new approval from the `humans` team: merging `main` into the branch dismissed the earlier one. The red `enable` check is not about the code. The merge automation may not touch workflow files, so a person has to add the PR to the merge queue.",
+     "url": "https://github.com/TauCetiProject/TauCetiRoadmap/actions/runs/52678570247/job/163026823673",
+     "blocking": false
+    }
+   ],
+   "depends_on": [],
+   "limits": "All 27 section-check tests pass at this head. The workflow's steps were repeated by hand on one real PR, not run in GitHub Actions: no CI run of this version has had a depends-on block yet. `TauCetiRoadmapWorker#190` was read only in its description."
+  },
+  "TauCetiTools#540": {
+   "id": "TauCetiTools#540",
+   "head": "eabac9d4686647f30d8e4bf1d460108e0711428b",
+   "verdict": "pass",
+   "by": "Claude Opus 5.6",
+   "what": "The dot-notation check finds declarations placed in a copy of a Mathlib type's namespace inside `TauCeti`. It normally reads only the changed files, but reads the whole library when a change alters which namespaces Tau Ceti owns. With this PR, a change that only adds namespaces stays with the changed files. Every scan also gets faster, because the text of each file is cleaned once instead of several times.",
+   "upsides": [
+    "Changes that add types are checked much faster, in CI and before every worker push. On the full library (109,483 files) and eight CPU threads, four recent commits that used to need a full scan went from 94 to 115 seconds down to 13 to 16. On a small machine the author measured 22 minutes for one such scan.",
+    "A full scan, still needed when a change removes or renames a namespace, went from 136 to 74 seconds here, with identical findings.",
+    "The shortcut is sound. Owned namespaces only ever remove findings, so adding one cannot create a finding in an unchanged file. The one exception, two private declarations that share a name listed in the baseline, falls back to a full scan.",
+    "It makes `TauCetiTools#548` cheaper, which moves this check ahead of the library build."
+   ],
+   "downsides": [
+    {
+     "text": "The check has one more rule for when it reads everything. Someone who later changes how ownership or the baseline works must keep the argument behind the shortcut true.",
+     "weight": "minor",
+     "fix": "Nothing needed now: the reason is in the code comments, and the new tests compare the short scan with a full one."
+    },
+    {
+     "text": "Merging it clears the parsing cache, so the first run in each checkout and in CI is slow once.",
+     "weight": "minor",
+     "fix": ""
+    }
+   ],
+   "worth_it": "yes",
+   "judgement": "Yes. A small change removes most of the cost of a check that runs before every push, and the results are the same. The one real bug found in review was fixed with a cautious fallback and a test. It is ready to merge, and best merged before `TauCetiTools#548`; the two merge cleanly together.",
+   "open_issues": [],
+   "depends_on": [],
+   "limits": "All 53 tests of this check pass at this head, merged with today's `main`, and merged with `TauCetiTools#548`. Old and new code gave the same exit code and the same number of new findings on eight recent library commits. Not checked: a run in GitHub Actions on a real PR, and a recent commit that triggers the fallback (the tests cover that case)."
+  },
+  "TauCetiTools#542": {
+   "id": "TauCetiTools#542",
+   "head": "02bb742af69ffefbfa3674402a331173fa163188",
+   "verdict": "pass",
+   "by": "Claude Opus 5.6",
+   "what": "The PR-status job keeps one status label per open TauCeti PR (`awaiting-review`, `ready-to-merge` and so on). It no longer rechecks every open PR each time `main` moves, and it keeps a stored decision for 10 to 14 hours instead of one. A PR's own events (push, build result, review, label) still trigger a check at once, and every run still rechecks 50 PRs in rotation.",
+   "upsides": [
+    "It removes work that changes almost nothing. In 100 consecutive runs (13.5 hours, up to 03:18 UTC on 1 January), 25,047 of 40,421 checks were background rechecks and 67 of them changed a label. In the 64 of those that could be traced, the PR's own push, build result, review, label change or merge had arrived minutes earlier, so the next run would have made the same change.",
+    "After each push to `main` the job queued 2,600 to 2,960 PRs and took roughly one and a half to three hours to work them off. That backlog goes away, so runs end sooner and the next one starts sooner.",
+    "It also closes a small gap: a self-tested PR whose build failed is rechecked by every run until that build's run has ended. No open PR is in that state now, so this costs nothing.",
+    "It is easy to undo: one constant for the lifetime and a few lines in `discovery.py`."
+   ],
+   "downsides": [
+    {
+     "text": "If an event is lost, or the reviewer team changes, the label of a quiet PR stays wrong until the rotation reaches it. With 2,976 open PRs and about 7 runs an hour that takes up to about 8 hours, where it used to take one or two. None of the traced label changes in the 100 runs depended on this.",
+     "weight": "minor",
+     "fix": "Raise the 50 PRs per run in the rotation once the backlog is gone, or start a full sweep by hand after an outage."
+    },
+    {
+     "text": "The saving relies on GitHub not updating the recorded base commit of open PRs when `main` moves. That holds today. If it changed, every PR would again be queued after each push, now as its own activity, which is checked ahead of everything else and has no time cap.",
+     "weight": "minor",
+     "fix": "The guard the author offered: record a change of only the base commit separately, so that it queues nothing."
+    }
+   ],
+   "worth_it": "yes",
+   "judgement": "Yes. The measurements support the claim: background rechecks are more than half of the work and almost never find anything. The cost is slower recovery from a lost event, and the rotation bounds that at hours. The standing change request describes a real path in the code, but its trigger does not occur on GitHub, so it should not hold up the merge. TauCeti runs these tools from `main`, so the change is live as soon as it merges.",
+   "open_issues": [
+    {
+     "who": "roed-math",
+     "text": "Changes requested: a push to `main` also refreshes the shared list of open PRs, and a changed base commit there would queue every PR as its own activity. The path exists, but the trigger does not occur. 18 minutes after the push of 1 January 03:01 UTC, 10 of 2,985 open PRs had the new tip of `main` as their base, and the runs just after the last four pushes queued 83 to 475 PRs as own activity, not about 2,900. The formal change request still stands, and the author's question whether to add a guard is unanswered.",
+     "url": "https://github.com/TauCetiProject/TauCetiTools/pull/542#discussion_r5093637821",
+     "blocking": false
+    },
+    {
+     "who": "CBirkbeck",
+     "text": "No test runs from the shared service through to the queue, so a change of only the base commit is not told apart from a real change by any test.",
+     "url": "https://github.com/TauCetiProject/TauCetiTools/pull/542#pullrequestreview-6557736243",
+     "blocking": false
+    }
+   ],
+   "depends_on": [],
+   "limits": "All 279 PR-status tests pass at this head and merged with today's `main` of TauCetiTools, which has since gained the import-repair code. The run figures come from public logs of TauCeti. Not checked: the change running against the live service, and how much run time it saves."
   },
   "TauCetiTools#547": {
    "id": "TauCetiTools#547",
