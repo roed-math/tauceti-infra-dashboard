@@ -1,5 +1,5 @@
 {
- "updated": "2027-01-01T03:51:59Z",
+ "updated": "2027-01-01T03:55:43Z",
  "prs": {
   "TauCetiWorker#1340": {
    "id": "TauCetiWorker#1340",
@@ -291,6 +291,70 @@
    ],
    "depends_on": [],
    "limits": "All 139 Python tests and 263 service tests pass at this head. No collection or publishing workflow was run and nothing was deployed."
+  },
+  "TauCetiReview#163": {
+   "id": "TauCetiReview#163",
+   "head": "bf5c520e55fe4ccab1beb8a1e442be0e245afb47",
+   "verdict": "pass",
+   "what": "This draft changes the instructions of the `reuse` reviewer, which looks for duplicated material in Tau Ceti pull requests. It must now also search for a more general version of each new definition, for material that a parent structure already provides, and for private helpers that repeat public results. It names two cases that are not duplication.",
+   "upsides": [
+    "The three searches cover real gaps. A search by name does not find the general version of a special case, and nobody outside a file sees its private helpers.",
+    "Every finding must still name the existing declaration and say how to use it, which limits vague objections.",
+    "The two exceptions, same formula but different mathematical role and names the roadmap asks for, should prevent some wrong findings."
+   ],
+   "downsides": [
+    {
+     "text": "No trial is reported. All reviews of this draft are by its author's account, and none shows what the new wording does on real pull requests, so the number of wrong or petty findings is unknown.",
+     "weight": "moderate",
+     "fix": "Run the `shadow-review` workflow, which posts nothing, with this branch and only the `reuse` rubric on ten or so recent pull requests, and compare the findings."
+    },
+    {
+     "text": "Private helpers now count explicitly, and the rubric says `block` when an existing declaration directly replaces a new one. A `block` stops the other reviewers, so one small private lemma could hold up a whole review.",
+     "weight": "moderate",
+     "fix": "Say that a duplicated private helper gets `request_changes`, not `block`."
+    },
+    {
+     "text": "The sentence on parent structures is too broad. A lemma about the parent's function does not rewrite a goal about the child's own coercion, so some restatements in the child are needed. I confirmed this with a small Lean example.",
+     "weight": "minor",
+     "fix": "Add: unless the statement is about the child's own coercion or operations."
+    },
+    {
+     "text": "Each new definition needs more searching, so every `reuse` review costs more. As with any rubric edit, approvals made before the change are not carried over to rebased commits.",
+     "weight": "minor",
+     "fix": "Merge it together with other rubric edits."
+    }
+   ],
+   "worth_it": "yes, with changes",
+   "judgement": "The idea is good: duplication is costly to remove later, and these are the shapes a name search misses. The wording is mostly careful, and nothing in it is wrong enough to stop it. But it changes the instructions for every library pull request on the strength of the author's own audit, with no independent review and no trial. A short trial run and the limit on `block` would make it an easy yes.",
+   "open_issues": [
+    {
+     "who": "CBirkbeck",
+     "text": "The text conflicts with `main` in the paragraph \"Rejecting it\". Both additions are needed: main's rule against requests that only shorten a clear proof, and this draft's two exceptions.",
+     "url": "https://github.com/TauCetiProject/TauCetiReview/pull/163#pullrequestreview-6561193401",
+     "blocking": true
+    },
+    {
+     "who": "Claude Opus 5.6",
+     "text": "It is not said whether a duplicated private helper should get `block` or `request_changes`; read literally, it is `block`.",
+     "url": "https://github.com/TauCetiProject/TauCetiReview/pull/163",
+     "blocking": false
+    },
+    {
+     "who": "Claude Opus 5.6",
+     "text": "The parent-structure search does not exempt lemmas about the child's own coercion.",
+     "url": "https://github.com/TauCetiProject/TauCetiReview/pull/163",
+     "blocking": false
+    },
+    {
+     "who": "Claude Opus 5.6",
+     "text": "The example calls the Hessian the \"order-one iterated gradient\". That matches the library's index (`iteratedGradient 1`), but the library's own text calls it second-order, so a reviewer may misread it. Writing `iteratedGradient 1` would be clearer.",
+     "url": "https://github.com/TauCetiProject/TauCetiReview/pull/163",
+     "blocking": false
+    }
+   ],
+   "depends_on": [],
+   "limits": "No review was run with the new wording, and the audit behind it is not linked, so its claim that duplication is the most common major error was not checked. The type-B and type-C example was not checked in the library. CI is green on this head, but no test looks at the wording.",
+   "by": "Claude Opus 5.6"
   },
   "TauCetiReview#302": {
    "id": "TauCetiReview#302",
@@ -1135,6 +1199,65 @@
    "open_issues": [],
    "depends_on": [],
    "limits": "The live setting on chungus5 was not checked. One CI job (`macos-live-use`) was cancelled after 15 minutes; it cannot be affected by a documentation line."
+  },
+  "TauCetiWorker#1446": {
+   "id": "TauCetiWorker#1446",
+   "head": "1f3701f80fed29b4668907a41786dca65f964251",
+   "verdict": "pass",
+   "what": "A worker that is limited to one roadmap (`--roadmap-only`), or told to skip some, asks the shared state service for the open pull requests of those roadmaps. GitHub labels hold at most 50 characters, so roadmap names over 42 characters have shortened labels; the worker now asks with the shortened name instead of the full one.",
+   "upsides": [
+    "It fixes a fault that is live now. On 31 December the service returned none of the labelled pull requests for `GaloisParametersForLAlgebraicRepresentations` under its full name, and 28 under the shortened one. GitHub also lists 28.",
+    "Workers limited to such a roadmap can fix and rebase its open pull requests again. They also count them towards the limit on open pull requests and avoid targets that are already taken.",
+    "The change is two expressions in one function. It uses the same shortening rule as the code that creates the labels, and short names, shortened names, `any` and `auto` pass through unchanged."
+   ],
+   "downsides": [
+    {
+     "text": "It clashes with the draft `TauCetiWorker#1236`, which asks the service to also return pull requests that name a roadmap in a `Consumer roadmap:` line. The service compares those lines with the exact name it was sent, so after both changes a long roadmap would silently miss them.",
+     "weight": "minor",
+     "fix": "Whichever lands second should handle it: have the service shorten both sides of that comparison, or send the full name in that query."
+    },
+    {
+     "text": "It works around a service that runs older code: TauCetiTools `main` has shortened these names itself since 20 December. Workers that are not updated keep the fault until the service is deployed again.",
+     "weight": "minor",
+     "fix": "Deploy the current state service as well."
+    }
+   ],
+   "worth_it": "yes",
+   "judgement": "Yes. Workers limited to a long-named roadmap currently see none of its open pull requests, and this fixes it with a very small change. It stays correct once the service is updated, so nothing has to be undone later. The clash with `TauCetiWorker#1236` only matters if that draft is revived.",
+   "open_issues": [],
+   "depends_on": [],
+   "limits": "CI has not run on this head; it waits for a maintainer to approve the workflow. Eight related test modules were run on a merge with the current `main` and pass; the full suite was not run. The final request was checked for single roadmaps, skip lists, umbrellas and explicit pull request numbers, with the network replaced.",
+   "by": "Claude Opus 5.6"
+  },
+  "TauCetiWorker#1447": {
+   "id": "TauCetiWorker#1447",
+   "head": "7455e362e2a3e4d6809534efae39c9d58f5a6746",
+   "verdict": "pass",
+   "what": "After `main` moves, GitHub often reports a pull request's mergeability as `UNKNOWN` for a while, even when it already carries the `merge-conflict` label. Workers skipped such pull requests when looking for rebases. They now offer them, and still ask GitHub directly for a real conflict before doing anything.",
+   "upsides": [
+    "Conflicted pull requests no longer wait unseen. On 31 December the state service listed 33 labelled pull requests as `UNKNOWN`; the first twelve, read directly from GitHub, were all in conflict.",
+    "The label only makes a pull request a candidate. Without a separate repair request, a rebase or a close still needs a fresh `CONFLICTING` answer from GitHub.",
+    "The fault roed-math found in the first version is fixed: a pull request with an authenticated repair request keeps its fixed limit of three attempts. In nine combinations of counts and live answers, the result is the same as on `main`."
+   ],
+   "downsides": [
+    {
+     "text": "If the label is out of date, the worker spends a GitHub read to find out, and it can do so again in later rounds until the label or the cached answer is corrected.",
+     "weight": "minor",
+     "fix": ""
+    },
+    {
+     "text": "Some pull requests whose three rebase attempts are already used up were hidden by `UNKNOWN`. Workers will now close them, as they already do for confirmed conflicts.",
+     "weight": "minor",
+     "fix": "Mention it when merging, so that authors are not surprised."
+    }
+   ],
+   "worth_it": "yes",
+   "judgement": "Yes. Rebases are among the first things a worker does, and these pull requests were being missed for no good reason. The direct check before every launch or close is unchanged, so a wrong label costs a read and nothing more. The earlier objection is resolved and its new test fails on the version that had the fault.",
+   "open_issues": [],
+   "depends_on": [],
+   "limits": "CI has not run on this head; it waits for a maintainer to approve the workflow. Six related test modules were run on a merge with the current `main`; the full suite was not run. GitHub, the branch claim and the agent launch were replaced in the checks. The paths for Forgejo and for dependency bumps were read, not run end to end.",
+   "by": "Claude Opus 5.6",
+   "review_url": "https://github.com/TauCetiProject/TauCetiWorker/pull/1447#pullrequestreview-6580950292"
   },
   "TauCetiWorker#1451": {
    "id": "TauCetiWorker#1451",
