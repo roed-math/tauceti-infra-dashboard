@@ -1,5 +1,5 @@
 {
- "updated": "2027-01-01T03:13:34Z",
+ "updated": "2027-01-01T03:15:35Z",
  "prs": {
   "TauCeti#66401": {
    "id": "TauCeti#66401",
@@ -237,6 +237,60 @@
    "depends_on": [],
    "limits": "No live Codex and no real forge: a stand-in Codex program gave the refusals, and the fix and review steps were small stubs. That Codex saves the renewed token before the last 401 is read from its source code. The new code for workers that use GitHub and Forgejo together was run with one source only.",
    "review_url": "https://github.com/TauCetiProject/TauCetiWorker/pull/1459#pullrequestreview-6580794879"
+  },
+  "TauCetiWorker#1462": {
+   "id": "TauCetiWorker#1462",
+   "head": "68822d0e94d8a0397b8fedf667f7e2e771c33ecb",
+   "verdict": "pass",
+   "by": "Claude Opus 5.6",
+   "what": "A Codex worker waiting on a long build now waits for up to the command budget (an hour by default, two hours for queue repairs, less if the round is ending) instead of waking every five minutes. It changes one Codex launch option and a sentence in the prompts, on the host and in Bubble.",
+   "upsides": [
+    "Each wake-up sends the conversation to the model again only to read \"still running\". The reporter of the issue measured a median of 155k uncached input tokens per session before and 66k after a similar local workaround.",
+    "Fewer wake-ups also give Codex fewer occasions to drift into needless checks during a build.",
+    "The wait follows the worker's existing command limit, so there is no new setting to maintain, and resumed Codex sessions now get the same options as fresh ones.",
+    "The change is small and each part of it is covered by a test that fails when that part is broken."
+   ],
+   "downsides": [
+    {
+     "text": "A hung command is noticed later. Codex used to look every five minutes; now it may look only once an hour, and no limit stops the command for it. The prompt still says to wait until the command exits, so Codex may simply wait another hour.",
+     "weight": "moderate",
+     "fix": "Add one sentence to the prompt: after a full wait, check that the command is making progress and interrupt it if it is not."
+    },
+    {
+     "text": "The wait is computed when Codex starts. A build begun in the last hour of a six-hour round can be waited on until the round ends, and unpushed work is then lost. Claude workers already have the same limitation.",
+     "weight": "minor",
+     "fix": ""
+    },
+    {
+     "text": "The prompt text names Codex tools and parameters (`write_stdin`, `wait`, `yield_time_ms`). If a later Codex version renames them, the text stops working without any test failing.",
+     "weight": "minor",
+     "fix": "Check the wording when the Codex version in the Dockerfile is raised."
+    },
+    {
+     "text": "It conflicts with the open `TauCetiWorker#1299` (Pi support); each merges cleanly with `main` on its own.",
+     "weight": "minor",
+     "fix": "Merge one, then have the other resolve the small conflict."
+    }
+   ],
+   "worth_it": "yes",
+   "judgement": "Yes. It removes a clear waste of subscription quota with a small, well tested change. The main cost is slower reaction to a hung build, but it is now capped at the command budget rather than the four hours first proposed, which matches what the project already accepts for Claude. The saving itself was seen in a handful of mixed sessions, not in a controlled comparison, so it is worth a look at Codex token use after the merge.",
+   "open_issues": [
+    {
+     "who": "roed-math",
+     "text": "The prompt does not tell Codex to check or interrupt a command that is still running after a full wait.",
+     "url": "https://github.com/TauCetiProject/TauCetiWorker/pull/1462#discussion_r5114407603",
+     "blocking": false
+    },
+    {
+     "who": "roed-math",
+     "text": "Queue repair prompts do not mention the longer wait, so the new setting probably does little for queue repairs.",
+     "url": "https://github.com/TauCetiProject/TauCetiWorker/pull/1462#pullrequestreview-6566540128",
+     "blocking": false
+    }
+   ],
+   "depends_on": [],
+   "limits": "No live Codex session or Bubble container was run, so whether the models follow the new instructions was not checked, and the token saving was not measured again. Codex behaviour was read from the source of version 0.169.1, the one in the Dockerfile.",
+   "review_url": "https://github.com/TauCetiProject/TauCetiWorker/pull/1462#pullrequestreview-6580802963"
   },
   "TauCetiWorker#1463": {
    "id": "TauCetiWorker#1463",
