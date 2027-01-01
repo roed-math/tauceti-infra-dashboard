@@ -1,53 +1,6 @@
 {
- "updated": "2027-01-01T03:03:15Z",
+ "updated": "2027-01-01T03:05:19Z",
  "prs": {
-  "TauCetiWorker#1464": {
-   "id": "TauCetiWorker#1464",
-   "head": "acbec199696d4057d21de314e02d9982eedde67b",
-   "verdict": "pass",
-   "by": "Claude Opus 5.6",
-   "what": "During a round on Forgejo with a configured user ID, the worker keeps a private copy of its Forgejo token in the temporary directory. This adds a small helper process per round that deletes the copy when the worker process ends, including when it is killed with SIGKILL and its own cleanup cannot run.",
-   "upsides": [
-    "A round killed with SIGKILL no longer leaves a token file behind. This includes the worker loop's own kill, 30 seconds after a timed-out round ignores SIGTERM.",
-    "A normal round behaves as before: the same file, the same path for Git and the `gh` wrapper, and the same removal at the end.",
-    "The helper never sees the token, runs with an empty environment, and ends by itself when the round does."
-   ],
-   "downsides": [
-    {
-     "text": "It does not cover kills that take the whole process group of a container or systemd scope: `systemd-oomd`, the worker manager's own scope cleanup, `docker kill`, or a power loss. On Fleet hosts some of these are likely ways for a worker to die. The description says so.",
-     "weight": "moderate",
-     "fix": "Also delete leftover `tauceti-forgejo-*` directories of dead owners, for example at the next activation or in the existing cleanup in `retention.py`, which already sweeps other leftovers in the temporary directory. That would cover every kind of kill and the copies already on disk."
-    },
-    {
-     "text": "The gain is small: the copy is readable only by the worker's own user, who can normally read the original token file anyway. It matters mainly when the original has been moved or removed but the token is still valid.",
-     "weight": "minor",
-     "fix": ""
-    },
-    {
-     "text": "One more Python process (about 8 MB) for the length of each such round, and about 40 more lines of process handling in `activate`'s path.",
-     "weight": "minor",
-     "fix": "A sweep of leftovers alone would need no extra process, but would remove a copy later."
-    }
-   ],
-   "worth_it": "yes",
-   "judgement": "Yes, as a modest hardening step. It fixes a real leftover of a credential, costs little, and cannot leave things worse than today: if the helper dies, the worker still removes the copy itself at the end of the round. It is a partial fix, because the kills that take a whole container or scope also take the helper, so a sweep of leftovers would be the more complete answer and is worth asking for as a follow-up. The two open points on the helper's reliability are small and can be fixed in the same pull request or later.",
-   "open_issues": [
-    {
-     "who": "roed-math",
-     "text": "The helper does not ignore SIGTERM, so a SIGTERM that arrives in the first few milliseconds after the worker's death leaves the token on disk. This can happen in a systemd service with the default out-of-memory policy; Fleet's worker scopes use another policy.",
-     "url": "REVIEW_URL",
-     "blocking": false
-    },
-    {
-     "who": "roed-math",
-     "text": "If the helper starts but fails at once, the token is still written and the round runs without the protection and without a log line, although the description says no token is written in that case.",
-     "url": "REVIEW_URL",
-     "blocking": false
-    }
-   ],
-   "depends_on": [],
-   "limits": "Not checked: macOS, a real kernel out-of-memory kill, a real systemd unit, and a live Forgejo. The kill cases were run on Linux against a fake Forgejo."
-  },
   "TauCeti#66401": {
    "id": "TauCeti#66401",
    "head": "efb1923db742424103775f841e0c04103abc8499",
@@ -201,6 +154,54 @@
    "depends_on": [],
    "limits": "Tested with local repositories and Git 2.53.0 only: no real Codex shell, no reservation on GitHub or Forgejo, no macOS or other Git versions. That Codex sets this option for its shells is taken from the issue.",
    "review_url": "https://github.com/TauCetiProject/TauCetiWorker/pull/1463#pullrequestreview-6580716692"
+  },
+  "TauCetiWorker#1464": {
+   "id": "TauCetiWorker#1464",
+   "head": "acbec199696d4057d21de314e02d9982eedde67b",
+   "verdict": "pass",
+   "by": "Claude Opus 5.6",
+   "what": "During a round on Forgejo with a configured user ID, the worker keeps a private copy of its Forgejo token in the temporary directory. This adds a small helper process per round that deletes the copy when the worker process ends, including when it is killed with SIGKILL and its own cleanup cannot run.",
+   "upsides": [
+    "A round killed with SIGKILL no longer leaves a token file behind. This includes the worker loop's own kill, 30 seconds after a timed-out round ignores SIGTERM.",
+    "A normal round behaves as before: the same file, the same path for Git and the `gh` wrapper, and the same removal at the end.",
+    "The helper never sees the token, runs with an empty environment, and ends by itself when the round does."
+   ],
+   "downsides": [
+    {
+     "text": "It does not cover kills that take a whole container or systemd scope at once, because the helper dies too: `systemd-oomd`, the worker manager's own scope cleanup, `docker kill`. A power loss is not covered either. Fleet hosts run each worker in such a scope. The description states the container and cgroup limit.",
+     "weight": "moderate",
+     "fix": "Also delete leftover `tauceti-forgejo-*` directories of dead owners, for example at the next activation or in the existing cleanup in `retention.py`, which already sweeps other leftovers in the temporary directory. That would cover every kind of kill and the copies already on disk."
+    },
+    {
+     "text": "The gain is small: the copy is readable only by the worker's own user, who can normally read the original token file anyway. It matters mainly when the original has been moved or removed but the token is still valid.",
+     "weight": "minor",
+     "fix": ""
+    },
+    {
+     "text": "One more Python process (about 8 MB) for the length of each such round, and about 40 more lines of process handling in `activate`'s path.",
+     "weight": "minor",
+     "fix": "A sweep of leftovers alone would need no extra process, but would remove a copy later."
+    }
+   ],
+   "worth_it": "yes",
+   "judgement": "Yes, as a modest hardening step. It fixes a real leftover of a credential, and costs little. If the helper dies, the worker still removes the copy itself at the end of the round, as today. It is a partial fix, because the kills that take a whole container or scope also take the helper, so a sweep of leftovers would be the more complete answer and is worth asking for as a follow-up. The two open points on the helper's reliability are small and can be fixed in the same pull request or later.",
+   "open_issues": [
+    {
+     "who": "roed-math",
+     "text": "The helper does not ignore SIGTERM, so a SIGTERM that arrives in the first few milliseconds after the worker's death leaves the token on disk. This can happen in a systemd service with the default out-of-memory policy; Fleet's worker scopes use another policy.",
+     "url": "https://github.com/TauCetiProject/TauCetiWorker/pull/1464#pullrequestreview-6580763242",
+     "blocking": false
+    },
+    {
+     "who": "roed-math",
+     "text": "If the helper starts but fails at once, the token is still written and the round runs without the protection and without a log line, although the description says no token is written in that case.",
+     "url": "https://github.com/TauCetiProject/TauCetiWorker/pull/1464#pullrequestreview-6580763242",
+     "blocking": false
+    }
+   ],
+   "depends_on": [],
+   "limits": "Not checked: macOS, a real kernel out-of-memory kill, a real systemd unit, and a live Forgejo. The kill cases were run on Linux against a fake Forgejo.",
+   "review_url": "https://github.com/TauCetiProject/TauCetiWorker/pull/1464#pullrequestreview-6580763242"
   },
   "TauCetiWorker#1466": {
    "id": "TauCetiWorker#1466",
