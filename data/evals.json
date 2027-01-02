@@ -1,5 +1,5 @@
 {
- "updated": "2027-01-02T00:49:32Z",
+ "updated": "2027-01-02T01:07:50Z",
  "prs": {
   "TauCeti#66401": {
    "id": "TauCeti#66401",
@@ -118,6 +118,60 @@
    "depends_on": [],
    "limits": "CI for this pull request had not finished. How often pull requests fail on line length was not measured.",
    "review_url": "https://github.com/TauCetiProject/TauCeti/pull/78499#pullrequestreview-6586641610"
+  },
+  "TauCeti#78544": {
+   "id": "TauCeti#78544",
+   "head": "e54710ebc81e4263daa0a12266fd2af88943ec4e",
+   "verdict": "changes",
+   "by": "Claude Opus 5.6",
+   "what": "Adds a rule to `AGENTS.md`, the instructions for AI agents working in `TauCeti`: write `import X`, and `public import X` only when the public part of the file (statements, signatures, exposed bodies) uses `X`. A plain import is not passed on to files further down, so fewer files are rebuilt when `X` changes.",
+   "upsides": [
+    "Fewer files are rebuilt after an edit. At the commit that merged `TauCeti#76610`, which made one module's import private in seven files, the files affected by a change to that module fell from 6,034 to 2,124.",
+    "It reaches every contributor's agents, not only those run through TauCetiWorker.",
+    "The rule is correct for the Lean version in use (v4.38.0-rc2): small test modules confirmed when a plain import is enough and when Lean refuses it. Lean itself rejects a wrong plain import, so mistakes show up in the build."
+   ],
+   "downsides": [
+    {
+     "text": "The last sentence says a file imports each module it uses itself. Reviewers ask authors to remove such an import when a `public import` already brings the module, and this was already part of roughly a quarter of the placement objections in a five-hour sample. Authors who follow the sentence would get more of them.",
+     "weight": "moderate",
+     "fix": "Take the wording in the review: import a module yourself only when you reach it through another file's plain import."
+    },
+    {
+     "text": "The saving comes slowly. The quoted 55% less compile time is a calculation in which about 80,000 existing imports are also made private. These PRs cover only new code. In the same calculation, making only the imports of files created in the last 7, 14, 30 or 60 days private saves about 2%, 4%, 8% or 25%.",
+     "weight": "moderate",
+     "fix": "Decide separately whether to convert existing imports, for example module by module for the files that change most, as `TauCeti#76610` did."
+    },
+    {
+     "text": "Import lists get longer, because each file must import for itself what it can no longer get through another file. The test branch needed about 2.5 added import lines for each import it changed. More import lines means somewhat more merge conflicts and more edits when a module moves.",
+     "weight": "minor",
+     "fix": "Apply the rule only to imports a PR adds, and leave existing ones to PRs made for that purpose."
+    }
+   ],
+   "worth_it": "yes, with changes",
+   "judgement": "Yes, once the last sentence is corrected. The rule is right, costs almost nothing and stops the problem from growing. It will not bring the quoted 55% by itself; that needs a separate decision about the existing imports. The rule should also say that it is about imports a PR adds, so that agents do not rewrite existing ones in unrelated PRs.",
+   "open_issues": [
+    {
+     "who": "roed-math",
+     "text": "\"A file imports each module it uses itself\" contradicts the placement rubric, which calls a direct import redundant when a `public import` already brings the module.",
+     "url": "https://github.com/TauCetiProject/TauCeti/pull/78544#pullrequestreview-6587152073",
+     "blocking": true
+    },
+    {
+     "who": "roed-math",
+     "text": "The rule is not limited to new imports, unlike the description and the rubric clause in `TauCetiReview#306`.",
+     "url": "https://github.com/TauCetiProject/TauCeti/pull/78544#pullrequestreview-6587152073",
+     "blocking": false
+    },
+    {
+     "who": "roed-math",
+     "text": "For a type used in a `variable` line, Lean only says \"declaration uses `sorry`\" and does not mention the import.",
+     "url": "https://github.com/TauCetiProject/TauCeti/pull/78544#pullrequestreview-6587152073",
+     "blocking": false
+    }
+   ],
+   "depends_on": [],
+   "limits": "No Tau Ceti module was built; the Lean checks used small files and a few cached Mathlib modules. The savings are calculated from import lines and the compile times recorded on the author's test branch, not measured. CI had not finished.",
+   "review_url": "https://github.com/TauCetiProject/TauCeti/pull/78544#pullrequestreview-6587152073"
   },
   "TauCetiCI#110": {
    "id": "TauCetiCI#110",
@@ -432,6 +486,80 @@
    "depends_on": [],
    "limits": "OpenAI's pages show only current prices. That each model had the same price on its release date rests on third-party reports and on the changelog listing no later change. No live Codex review was run; the costs were checked by replaying the token counts of the 22 archived reviews. Codex reports no cache writes for them, so the real API price could be somewhat higher.",
    "review_url": "https://github.com/TauCetiProject/TauCetiReview/pull/305#pullrequestreview-6580872649"
+  },
+  "TauCetiReview#306": {
+   "id": "TauCetiReview#306",
+   "head": "a02d6e088d9820a23f5de22c915aa0a8cac1ab2b",
+   "verdict": "changes",
+   "by": "Claude Opus 5.6",
+   "what": "Changes what the placement reviewer says about imports in `TauCeti`. At once, it no longer calls a direct import redundant when the other route is a plain (private) import. For GitHub PRs numbered above 80000, it also asks authors to make a `public import` plain when only proofs or private code use it.",
+   "upsides": [
+    "Removes an objection that would be wrong once authors import privately. This part is useful whatever happens to the rest.",
+    "Keeps new code from adding public imports that make later edits expensive to rebuild.",
+    "Uses the existing mechanism for phasing in a rule, so open PRs are not held to it. Approvals at an unchanged head stay valid, and there is no wave of re-reviews."
+   ],
+   "downsides": [
+    {
+     "text": "A model does a job that a tool can do. `lake shake`, which comes with the Lean version in use, found the unnecessary public imports in a small test project and proposed plain ones, at no model cost and without guessing.",
+     "weight": "moderate",
+     "fix": "Use the clause as a stopgap, and look into running `lake shake` on changed modules in the local checks. How long it takes on the whole library is not known."
+    },
+    {
+     "text": "New objections cost fix rounds. Reviewers can object to imports that Lean needs, because a statement may use a module without naming it, and Lean sometimes needs a public import for an ordinary definition. The author's test covers three PRs and one model; many placement reviews run on Codex models.",
+     "weight": "moderate",
+     "fix": "Add the missing cases to the rubric, as suggested in the review, and look at the first 20 or so objections after the cutoff."
+    },
+    {
+     "text": "The cutoff applies to GitHub only. About 39% of the PRs landed recently came from Forgejo, and the clause would not apply there.",
+     "weight": "minor",
+     "fix": "Set a Forgejo cutoff in the same edit."
+    },
+    {
+     "text": "The saving comes slowly. The quoted 55% less compile time is a calculation in which about 80,000 existing imports are also made private. These PRs cover only new code. In the same calculation, making only the imports of files created in the last 7, 14, 30 or 60 days private saves about 2%, 4%, 8% or 25%.",
+     "weight": "moderate",
+     "fix": "Decide separately whether to convert existing imports, for example module by module for the files that change most, as `TauCeti#76610` did."
+    }
+   ],
+   "worth_it": "yes, with changes",
+   "judgement": "Yes, with changes. Authors and reviewers need the same rule, and the first half prevents wrong objections. The second half is worth trying, but each wrong objection costs a fix round and a re-review, so the two missing cases should be in the text first. The cutoff has to be raised just before merging: 80000 is likely to be reached around midday UTC on 3 January. In the longer run a mechanical check would be better than a reviewer's judgement.",
+   "open_issues": [
+    {
+     "who": "roed-math",
+     "text": "The cutoff of 80000 is about a day and a half away. If the PR merges later, the clause applies to PRs whose authors could not know it, as happened with the cutoff in `TauCetiReview#275`.",
+     "url": "https://github.com/TauCetiProject/TauCetiReview/pull/306#pullrequestreview-6587160569",
+     "blocking": true
+    },
+    {
+     "who": "roed-math",
+     "text": "The clause misses two cases where a public import is needed: an instance the statement uses without naming it, and a computable definition with instance arguments.",
+     "url": "https://github.com/TauCetiProject/TauCetiReview/pull/306#pullrequestreview-6587160569",
+     "blocking": true
+    },
+    {
+     "who": "roed-math",
+     "text": "An import line that changes only because a module moved can be read as an import the PR adds.",
+     "url": "https://github.com/TauCetiProject/TauCetiReview/pull/306#pullrequestreview-6587160569",
+     "blocking": false
+    },
+    {
+     "who": "roed-math",
+     "text": "There is no cutoff for Forgejo PRs.",
+     "url": "https://github.com/TauCetiProject/TauCetiReview/pull/306#pullrequestreview-6587160569",
+     "blocking": false
+    }
+   ],
+   "depends_on": [
+    {
+     "ref": "TauCeti#78544",
+     "why": "Authors must have the rule before the first PR above the cutoff is opened. Best merged on the same day."
+    },
+    {
+     "ref": "TauCetiWorker#1478",
+     "why": "The same, for the prompts of the worker's authoring and fix agents."
+    }
+   ],
+   "limits": "No reviewer model was run, so the author's replay results are unchecked. How often reviewers would object wrongly is not known. `lake shake` was tried only on a small project.",
+   "review_url": "https://github.com/TauCetiProject/TauCetiReview/pull/306#pullrequestreview-6587160569"
   },
   "TauCetiRoadmap#10320": {
    "id": "TauCetiRoadmap#10320",
@@ -2130,6 +2258,65 @@
    "depends_on": [],
    "limits": "The author's timings at full size were not repeated. The comparison with `main` used small made-up stores and stand-ins for two of Lean's tools; only small tests used real Lake. The pool's own cleanup under disk pressure was not run against it. The CI job `test (portable)` was still running at the last check; the other jobs pass.",
    "review_url": "https://github.com/TauCetiProject/TauCetiWorker/pull/1477#pullrequestreview-6586591542"
+  },
+  "TauCetiWorker#1478": {
+   "id": "TauCetiWorker#1478",
+   "head": "d65ad4abbe911bdb223f83787b7d2bc89d777fa1",
+   "verdict": "changes",
+   "by": "Claude Opus 5.6",
+   "what": "Tells the worker's authoring and fix agents to write `import X` by default in `TauCeti`, and `public import X` only when the public part of the file uses `X`. Both sets of prompts get the same text, including the default one in `prompts/v0/`.",
+   "upsides": [
+    "The agents that write most new code learn the rule directly, with an explanation of when a public import is needed.",
+    "Without it, authors would hear of the rule only from the reviewers, at the price of a fix round."
+   ],
+   "downsides": [
+    {
+     "text": "The authoring prompt says a file imports each module it uses itself. Placement reviewers ask for such an import to be removed when a `public import` already brings the module, so the sentence would cause extra fix rounds.",
+     "weight": "moderate",
+     "fix": "Take the wording in the review, the same as for `TauCeti#78544`."
+    },
+    {
+     "text": "The rule now has four wordings: `AGENTS.md`, the placement rubric, the authoring prompt and the fix prompt. They already differ on which imports it covers, and a later correction has to be made in all of them.",
+     "weight": "minor",
+     "fix": "Keep the full rule in `AGENTS.md` and shorten the prompts to one line that refers to it."
+    },
+    {
+     "text": "The saving comes slowly. The quoted 55% less compile time is a calculation in which about 80,000 existing imports are also made private. These PRs cover only new code. In the same calculation, making only the imports of files created in the last 7, 14, 30 or 60 days private saves about 2%, 4%, 8% or 25%.",
+     "weight": "moderate",
+     "fix": "Decide separately whether to convert existing imports, for example module by module for the files that change most, as `TauCeti#76610` did."
+    }
+   ],
+   "worth_it": "yes, with changes",
+   "judgement": "Yes, once the sentence about direct imports is corrected. It is a cheap change to text, and a wrong plain import fails the local build rather than reaching review. It belongs with `TauCeti#78544` and `TauCetiReview#306`, and the three are best merged on the same day.",
+   "open_issues": [
+    {
+     "who": "roed-math",
+     "text": "In `prompts/roadmap.md` and its v0 copy, \"a file imports each module it uses itself\" contradicts the placement rubric.",
+     "url": "https://github.com/TauCetiProject/TauCetiWorker/pull/1478#pullrequestreview-6587168859",
+     "blocking": true
+    },
+    {
+     "who": "roed-math",
+     "text": "For a type used in a `variable` line, Lean only says \"declaration uses `sorry`\", which is neither of the two messages the prompt names.",
+     "url": "https://github.com/TauCetiProject/TauCetiWorker/pull/1478#pullrequestreview-6587168859",
+     "blocking": false
+    },
+    {
+     "who": "roed-math",
+     "text": "The fix prompt also covers import lines that change only because a module moved, and does not say that files relying on an import made private must import the module themselves.",
+     "url": "https://github.com/TauCetiProject/TauCetiWorker/pull/1478#pullrequestreview-6587168859",
+     "blocking": false
+    },
+    {
+     "who": "roed-math",
+     "text": "The old line \"Classic `import Mathlib...` syntax is simplest\" now stands directly above the new rule and should go.",
+     "url": "https://github.com/TauCetiProject/TauCetiWorker/pull/1478#pullrequestreview-6587168859",
+     "blocking": false
+    }
+   ],
+   "depends_on": [],
+   "limits": "No authoring or fix round was run with the new prompts, and the author reports no results yet. Two CI jobs had not finished.",
+   "review_url": "https://github.com/TauCetiProject/TauCetiWorker/pull/1478#pullrequestreview-6587168859"
   },
   "TauCetiWorker#673": {
    "id": "TauCetiWorker#673",
