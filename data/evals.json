@@ -1,55 +1,65 @@
 {
- "updated": "2027-01-02T02:00:03Z",
+ "updated": "2027-01-02T02:10:46Z",
  "prs": {
-  "TauCetiWorker#1479": {
-   "id": "TauCetiWorker#1479",
-   "head": "6592d2596bd8ef3a1ff9b6dd8c388baef2d6cd9d",
-   "verdict": "pass",
+  "TauCetiWorker#1480": {
+   "id": "TauCetiWorker#1480",
+   "head": "7a47fd855d0159e317525acafe20fe18db373dc3",
+   "verdict": "changes",
    "by": "Claude Opus 5.6",
-   "what": "When a merge-queue batch fails because a file imports a module that another commit moved or deleted, the agent that repairs the batch is now told which commit did it and where the module went. This works both for failures found by staging's import check and for those found by the repair worker's own build.",
+   "what": "A reviewer's worker counts only scoreboards (the comment that sums up a PR's review) posted by members of the reviewers team. The shared survey does not say who posted a board, so the worker reads that PR's comments to find out. On machines logged in only through `gh auth login`, it read every board again on each pass and took 22 minutes to start. These machines now read at most 100 boards per pass and remember the answers, as machines with a token variable already did, and all reviewers' workers now read the most useful PRs first.",
    "upsides": [
-    "The hint is accurate. I replayed it on all 20 staging runs since 13 November that stopped at the import check. Each of the 70 missing imports got a destination that exists in its batch, and in the 66 cases that have since changed on `main`, the importing file now uses exactly that module.",
-    "The agent no longer has to search the history itself, and it sees at once whether a batch member or `main` moved the module.",
-    "It is cheap and cannot block a repair: the 70 lookups took 2.4 s in total, and during the worker's build a slow or failed lookup only leaves the hint out.",
-    "When Git only guesses a rename from similar content, the text says so and gives the similarity."
+    "By the description's figures, the first pass on such a machine drops from about 22 minutes to about 70 seconds. Later passes are cheap too, because the answers are kept.",
+    "The new order finds reviews much sooner on every reviewer's machine. In a replay of the public survey of 2 January, the first pass found 106 of 138 reviewable PRs and the second 131. The old order with the same limit found 7 and 7.",
+    "No PR is left out for good. PRs that have not been read yet are neither offered nor counted, every PR gets a random turn, and the scoreboard is still read afresh before a review starts, so the limit does not cause double reviews.",
+    "It corrects `TAUCETI_GITHUB_CACHE_BYPASS=1`, a diagnosis setting: with it, a machine with a token read the same first 100 boards on every pass and never reached the others."
    ],
    "downsides": [
     {
-     "text": "The gain is small and not measured. Only 4 staging runs since 4 December failed this way. The hint shortens the repair but does not prevent the failed run, and nobody has compared repair times with and without it.",
-     "weight": "minor",
-     "fix": "Compare the length of such repairs before and after the change."
+     "text": "On these machines the remembered answers are never deleted: the cleanup of the shared cache skips the directory they are in. In the replay they passed the intended limit of 8,192 files within two days and kept growing. The files are small, so the harm is slow.",
+     "weight": "moderate",
+     "fix": "Name the directory as the cleanup expects, a one-line change, and test it."
     },
     {
-     "text": "If a module was moved twice, the hint names the first destination, which no longer exists. This applies to 6 of the 1,904 modules removed from `main` in the last 14 days, and to none of the 70 real failures.",
+     "text": "Most of its value is temporary. The survey service can already name the author of each board since `TauCetiTools#433`, merged on 13 December, but the running service is older and sends this for none of its 2,728 boards. Once it is deployed, almost none of these reads are needed: all 40 boards sampled were posted by reviewers.",
      "weight": "minor",
-     "fix": "Check that the destination exists in the batch, and otherwise follow the second move or say that it is gone too."
+     "fix": "Deploy the service. The limit and the order then stay as protection for boards posted by people outside the team, and for a return to an older service."
+    },
+    {
+     "text": "A worker that both fixes and reviews reads its own PRs first. For the account with the most open PRs (342 with a board), the first three passes offer only 9 to 17 reviews. This happens once per machine.",
+     "weight": "minor",
+     "fix": "Reserve part of the 100 reads for PRs awaiting review."
+    },
+    {
+     "text": "It changes the same loop as `TauCetiWorker#1236`. If the conflict is resolved by keeping this PR's lines, workers pinned to one roadmap are offered reviews of other roadmaps' PRs, and no related test notices.",
+     "weight": "minor",
+     "fix": "Whoever lands second builds the new order from the `primary` list of `TauCetiWorker#1236`."
     }
    ],
-   "worth_it": "yes",
-   "judgement": "Yes. It is a small change that gives the agent correct information at almost no cost, and a wrong hint would still be caught by the build. On the author's question whether a script should later fix exact renames itself: I would wait. The evidence says it would be safe, since all 43 exact renames that can be checked were fixed by importing the new path, but there are few cases, and there should be fewer once stale imports are repaired on the pull requests themselves (`TauCetiTools#533` and `TauCetiWorker#1433` are merged, `TauCeti#74076` is open). If failures of this kind continue after that, the script should run before the agent starts, as the automatic rewrite of numeric projections already does, and share its rename lookup with this hint.",
+   "worth_it": "yes, with changes",
+   "judgement": "A good idea. It removes a long wait for reviewers who use the ordinary `gh` login, and the better order helps every reviewer's worker for as long as the service does not name board authors. Sharing the answers between logins is safe: they are derived from comments on a PR the survey already showed, and only the same user of the machine can read them. The missing cleanup should be fixed first and takes one line. Deploying the survey service is the real cure and `TauCetiWorker#1236` needs it as well, but this PR does not have to wait for it and remains a cheap protection afterwards.",
    "open_issues": [
     {
      "who": "roed-math",
-     "text": "The hint does not check that the destination still exists in the batch.",
-     "url": "https://github.com/TauCetiProject/TauCetiWorker/pull/1479#pullrequestreview-6587229768",
+     "text": "Answers kept on machines without a token variable are never cleaned up, because the cleanup only enters directories with a 64-digit hexadecimal name.",
+     "url": "https://github.com/TauCetiProject/TauCetiWorker/pull/1480#pullrequestreview-6587293801",
+     "blocking": true
+    },
+    {
+     "who": "roed-math",
+     "text": "A comment calls the worker's own PRs few; one account has 342, which delays its first reviews by about three passes.",
+     "url": "https://github.com/TauCetiProject/TauCetiWorker/pull/1480#pullrequestreview-6587293801",
      "blocking": false
     },
     {
      "who": "roed-math",
-     "text": "For a module name with special characters, which Lean prints in `\u00ab\u00bb`, the hint can describe a different module. No such module exists today.",
-     "url": "https://github.com/TauCetiProject/TauCetiWorker/pull/1479#pullrequestreview-6587229768",
-     "blocking": false
-    },
-    {
-     "who": "roed-math",
-     "text": "The test of the time limit covers only one of the three Git commands it applies to.",
-     "url": "https://github.com/TauCetiProject/TauCetiWorker/pull/1479#pullrequestreview-6587229768",
+     "text": "`docs/reference.md` still says that cache keys always include a credential fingerprint, and does not say that `TAUCETI_GITHUB_CACHE_BYPASS=1` now makes a reviewer's worker read every board on every pass.",
+     "url": "https://github.com/TauCetiProject/TauCetiWorker/pull/1480#pullrequestreview-6587293801",
      "blocking": false
     }
    ],
    "depends_on": [],
-   "limits": "No repair agent was run with the new text and no real Lake build was made.",
-   "review_url": "https://github.com/TauCetiProject/TauCetiWorker/pull/1479#pullrequestreview-6587229768"
+   "limits": "No live worker round was run on a machine without a token variable, so the 22 minutes and 70 seconds are the author's figures. The order and the growth of the cache were measured by replaying the public survey with simulated comments. GitHub Enterprise was checked by reading only. All CI jobs pass, as do 23 related test modules, also on a merge with `TauCetiWorker#1446`, `TauCetiWorker#1447` and `TauCetiWorker#1474`, which do not conflict.",
+   "review_url": "https://github.com/TauCetiProject/TauCetiWorker/pull/1480#pullrequestreview-6587293801"
   },
   "TauCeti#66401": {
    "id": "TauCeti#66401",
@@ -2422,65 +2432,43 @@
    "limits": "No authoring or fix round was run with the new prompts, and the author reports no results yet. Two CI jobs had not finished.",
    "review_url": "https://github.com/TauCetiProject/TauCetiWorker/pull/1478#pullrequestreview-6587168859"
   },
-  "TauCetiWorker#1480": {
-   "id": "TauCetiWorker#1480",
-   "head": "7a47fd855d0159e317525acafe20fe18db373dc3",
-   "verdict": "changes",
+  "TauCetiWorker#1479": {
+   "id": "TauCetiWorker#1479",
+   "head": "271d582163d798b1226af99fb03281f67fbab34b",
+   "verdict": "pass",
    "by": "Claude Opus 5.6",
-   "what": "A reviewer's worker counts only scoreboards (the comment that sums up a PR's review) posted by members of the reviewers team. The shared survey does not say who posted a board, so the worker reads that PR's comments to find out. On machines logged in only through `gh auth login`, it read every board again on each pass and took 22 minutes to start. These machines now read at most 100 boards per pass and remember the answers, as machines with a token variable already did, and all reviewers' workers now read the most useful PRs first.",
+   "what": "When a merge-queue batch fails because a file imports a module that another commit moved or deleted, the agent that repairs the batch is now told which commit did it and where the module went. This works both for failures found by staging's import check and for those found by the repair worker's own build.",
    "upsides": [
-    "By the description's figures, the first pass on such a machine drops from about 22 minutes to about 70 seconds. Later passes are cheap too, because the answers are kept.",
-    "The new order finds reviews much sooner on every reviewer's machine. In a replay of the public survey of 2 January, the first pass found 106 of 138 reviewable PRs and the second 131. The old order with the same limit found 7 and 7.",
-    "No PR is left out for good. PRs that have not been read yet are neither offered nor counted, every PR gets a random turn, and the scoreboard is still read afresh before a review starts, so the limit does not cause double reviews.",
-    "It corrects `TAUCETI_GITHUB_CACHE_BYPASS=1`, a diagnosis setting: with it, a machine with a token read the same first 100 boards on every pass and never reached the others."
+    "The hint is accurate. I replayed it on all 20 staging runs since 13 November that stopped at the import check. Each of the 70 missing imports got a destination that exists in its batch, and in the 66 cases that have since changed on `main`, the importing file now uses exactly that module.",
+    "The agent no longer has to search the history itself, and it sees at once whether a batch member or `main` moved the module. A module that was moved again or later deleted is now followed for up to three moves.",
+    "It is cheap: the 70 lookups took 2.6 s in total, and during the worker's own build a slow or failed lookup only leaves the hint out.",
+    "When Git only guesses a rename from similar content, the text says so and gives the similarity."
    ],
    "downsides": [
     {
-     "text": "On these machines the remembered answers are never deleted: the cleanup of the shared cache skips the directory they are in. In the replay they passed the intended limit of 8,192 files within two days and kept growing. The files are small, so the harm is slow.",
-     "weight": "moderate",
-     "fix": "Name the directory as the cleanup expects, a one-line change, and test it."
+     "text": "The gain is small and not measured. Only 4 staging runs since 4 December failed this way. The hint shortens the repair but does not prevent the failed run, and nobody has compared repair times with and without it.",
+     "weight": "minor",
+     "fix": "Compare the length of such repairs before and after the change."
     },
     {
-     "text": "Most of its value is temporary. The survey service can already name the author of each board since `TauCetiTools#433`, merged on 13 December, but the running service is older and sends this for none of its 2,728 boards. Once it is deployed, almost none of these reads are needed: all 40 boards sampled were posted by reviewers.",
+     "text": "For failures found by staging, an error in the lookup stops the whole repair task, although the hint is optional. It takes a file name that is not UTF-8 or an import path that leaves the repository. Neither exists on `main` today.",
      "weight": "minor",
-     "fix": "Deploy the service. The limit and the order then stay as protection for boards posted by people outside the team, and for a return to an older service."
-    },
-    {
-     "text": "A worker that both fixes and reviews reads its own PRs first. For the account with the most open PRs (342 with a board), the first three passes offer only 9 to 17 reviews. This happens once per machine.",
-     "weight": "minor",
-     "fix": "Reserve part of the 100 reads for PRs awaiting review."
-    },
-    {
-     "text": "It changes the same loop as `TauCetiWorker#1236`. If the conflict is resolved by keeping this PR's lines, workers pinned to one roadmap are offered reviews of other roadmaps' PRs, and no related test notices.",
-     "weight": "minor",
-     "fix": "Whoever lands second builds the new order from the `primary` list of `TauCetiWorker#1236`."
+     "fix": "Catch the error and leave the hint out, as the other route already does."
     }
    ],
-   "worth_it": "yes, with changes",
-   "judgement": "A good idea. It removes a long wait for reviewers who use the ordinary `gh` login, and the better order helps every reviewer's worker for as long as the service does not name board authors. Sharing the answers between logins is safe: they are derived from comments on a PR the survey already showed, and only the same user of the machine can read them. The missing cleanup should be fixed first and takes one line. Deploying the survey service is the real cure and `TauCetiWorker#1236` needs it as well, but this PR does not have to wait for it and remains a cheap protection afterwards.",
+   "worth_it": "yes",
+   "judgement": "Yes. It is a small change that gives the agent correct information at almost no cost, and a wrong hint would still be caught by the build. On the author's question whether a script should later fix exact renames itself: I would wait. The evidence says it would be safe, since all 43 exact renames that can be checked were fixed by importing the new path, but there are few cases, and there should be fewer once stale imports are repaired on the pull requests themselves (`TauCetiTools#533` and `TauCetiWorker#1433` are merged, `TauCeti#74076` is open). If failures of this kind continue after that, the script should run before the agent starts, as the automatic rewrite of numeric projections already does, and share its rename lookup with this hint.",
    "open_issues": [
     {
      "who": "roed-math",
-     "text": "Answers kept on machines without a token variable are never cleaned up, because the cleanup only enters directories with a 64-digit hexadecimal name.",
-     "url": "https://github.com/TauCetiProject/TauCetiWorker/pull/1480#pullrequestreview-6587293801",
-     "blocking": true
-    },
-    {
-     "who": "roed-math",
-     "text": "A comment calls the worker's own PRs few; one account has 342, which delays its first reviews by about three passes.",
-     "url": "https://github.com/TauCetiProject/TauCetiWorker/pull/1480#pullrequestreview-6587293801",
-     "blocking": false
-    },
-    {
-     "who": "roed-math",
-     "text": "`docs/reference.md` still says that cache keys always include a credential fingerprint, and does not say that `TAUCETI_GITHUB_CACHE_BYPASS=1` now makes a reviewer's worker read every board on every pass.",
-     "url": "https://github.com/TauCetiProject/TauCetiWorker/pull/1480#pullrequestreview-6587293801",
+     "text": "In the staging route, an error in the optional lookup makes the prompt fail instead of only leaving the hint out.",
+     "url": "https://github.com/TauCetiProject/TauCetiWorker/pull/1479#pullrequestreview-6587440643",
      "blocking": false
     }
    ],
    "depends_on": [],
-   "limits": "No live worker round was run on a machine without a token variable, so the 22 minutes and 70 seconds are the author's figures. The order and the growth of the cache were measured by replaying the public survey with simulated comments. GitHub Enterprise was checked by reading only. All CI jobs pass, as do 23 related test modules, also on a merge with `TauCetiWorker#1446`, `TauCetiWorker#1447` and `TauCetiWorker#1474`, which do not conflict.",
-   "review_url": "https://github.com/TauCetiProject/TauCetiWorker/pull/1480#pullrequestreview-6587293801"
+   "limits": "No repair agent was run with the new text and no real Lake build was made.",
+   "review_url": "https://github.com/TauCetiProject/TauCetiWorker/pull/1479#pullrequestreview-6587440643"
   },
   "TauCetiWorker#673": {
    "id": "TauCetiWorker#673",
