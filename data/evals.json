@@ -1,5 +1,5 @@
 {
- "updated": "2027-01-02T05:15:52Z",
+ "updated": "2027-01-02T06:48:12Z",
  "prs": {
   "TauCeti#66401": {
    "id": "TauCeti#66401",
@@ -1315,44 +1315,6 @@
    "depends_on": [],
    "limits": "The change is two lines, merges cleanly with `main`, and no other prompt names a competing size. I did not reproduce the description's review counts. My sample counts commits as a stand-in for review rounds, takes at most 200 pull requests a day, and leaves out those still open. Larger pull requests may also be harder mathematics, so size need not be the cause of the extra rounds. Token cost per review was not measured."
   },
-  "TauCetiWorker#1393": {
-   "id": "TauCetiWorker#1393",
-   "head": "340219ebf44953e1def70631b7bd41a3f69b644a",
-   "verdict": "pass",
-   "by": "Claude Opus 5.6",
-   "what": "A pull request description carries a \"Quality pass\" report that reviewers check against the code. Agents repairing a pull request (`fix` rounds) would now update that report after the repair has been verified and pushed, not before. Only the two `fix` prompts and their test change.",
-   "upsides": [
-    "It fixes an ordering that does occur. On `TauCeti#64829` and `TauCeti#65593` the description was edited 2 to 25 minutes before the repair was even committed in five of eight repairs. If verification or the push then fails, the report describes code that is not on the branch.",
-    "The agent first confirms that the pull request is open and points at the commit it pushed, and edits a freshly read description, so it is less likely to overwrite somebody else's edit.",
-    "The later update does not disturb the re-review, which starts only when the build of the new commit has succeeded, normally well after the edit.",
-    "Repairs that change only the description keep their own path, including the reply on the finding's thread that starts the re-review."
-   ],
-   "downsides": [
-    {
-     "text": "The opposite mismatch becomes possible: if the round ends between the push and the edit, the new code carries the old report, and the next review may object to it.",
-     "weight": "minor",
-     "fix": "Acceptable. The gap is short, the repair itself is safe by then, and the next `fix` round can correct the report."
-    },
-    {
-     "text": "It also drops a warning from the `fix` prompts that the description does not mention: that nothing will resume the agent, that a build left in the background is abandoned, and that it must not end its turn before pushing. The warning was added in June so that a background build could not end a round with nothing committed. The `fix-ci`, `rebase` and `lint-repair` prompts keep it.",
-     "weight": "minor",
-     "fix": "Put the sentence back. The shared verification text in the same prompt still says to keep commands in the foreground and that unpushed work is discarded, so most of the protection remains."
-    }
-   ],
-   "worth_it": "yes",
-   "judgement": "A good idea: small, easy to undo, and it makes the report describe what is really on the branch. What can go wrong in the new order is rarer and cheaper than in the old one. I would restore the dropped warning in the same change, but it need not hold up the merge.",
-   "open_issues": [
-    {
-     "who": "roed-math",
-     "text": "The warning that nothing resumes an unattended round, and that background builds are abandoned, was removed from both `fix` prompts without mention.",
-     "url": "https://github.com/TauCetiProject/TauCetiWorker/pull/1393",
-     "blocking": false
-    }
-   ],
-   "depends_on": [],
-   "limits": "The author has since merged `main` and resolved the earlier conflict without changing the PR's own diff; the analysis was made before that merge. The test checks the order of phrases in the prompt, not what an agent does; no real repair round was run.",
-   "judged_head": "396d8cf6c72a2eb79ab351023821ca113c696808"
-  },
   "TauCetiWorker#1427": {
    "id": "TauCetiWorker#1427",
    "head": "858c02459c1e8c5009b17e94baf97947f2442f13",
@@ -2298,7 +2260,7 @@
   },
   "TauCetiWorker#1480": {
    "id": "TauCetiWorker#1480",
-   "head": "eb5e9b37aeed4549c2ca9834830d131f75da3049",
+   "head": "7874a79fe3972b18f1718df03ee1e1b972d7ddc0",
    "verdict": "pass",
    "by": "Claude Opus 5.6",
    "what": "A reviewer's worker counts only scoreboards (the comment that sums up a PR's review) posted by members of the reviewers team. The shared survey does not say who posted a board, so the worker reads that PR's comments to find out. On machines logged in only through `gh auth login`, it read every board again on each pass and took 22 minutes to start. These machines now read at most 100 boards per pass and remember the answers, as machines with a token variable already did, and all reviewers' workers now read the most useful PRs first.",
@@ -2335,71 +2297,8 @@
    "open_issues": [],
    "depends_on": [],
    "limits": "No live worker round was run on a machine without a token variable, so the 22 minutes and 70 seconds are the author's figures. The order and the growth of the cache were measured by replaying the public survey with simulated comments. GitHub Enterprise was checked by reading only. All CI jobs pass, as do 23 related test modules, also on merges with `TauCetiWorker#673` (after resolving the table row), `TauCetiWorker#1446`, `TauCetiWorker#1447` and `TauCetiWorker#1474`.",
+   "judged_head": "eb5e9b37aeed4549c2ca9834830d131f75da3049",
    "review_url": "https://github.com/TauCetiProject/TauCetiWorker/pull/1480#pullrequestreview-6587462147"
-  },
-  "TauCetiWorker#673": {
-   "id": "TauCetiWorker#673",
-   "head": "677b542af80985bc96ef06a2bc58a91edd372f53",
-   "verdict": "pass",
-   "by": "Claude Opus 5.6",
-   "what": "Workers started with the same `TAUCETI_SHARED_ATTEMPTS_DIR` count their repair attempts (`fix`, `fix-ci`, `rebase`, `bump`, `lint-repair`) together, so a pull request gets one budget from all of them instead of one from each. Fleet has set this variable on its hosts by default since `TauCetiFleet#213`, so the change takes effect there without further configuration.",
-   "upsides": [
-    "It stops a real waste. `TauCetiFleet#213` reports 10 to 12 rebase rounds on each of three pull requests where the budget is 3, because every worker of the host started its own count.",
-    "A pull request no agent can repair is given up after one budget, and an owned one is closed then, instead of occupying worker after worker.",
-    "It errs towards leaving a pull request open: only attempts that have ended count towards closing it, and a counter that cannot be read stops attempts instead of reading as zero.",
-    "Workers without the variable keep their own counters and behave as before."
-   ],
-   "downsides": [
-    {
-     "text": "Merging it is a rollout, although the description reads as opt-in. Each Fleet host starts sharing when it next installs Worker `main` and restarts its worker manager. The shared counters start empty, so pull requests already given up get one fresh budget each.",
-     "weight": "moderate",
-     "fix": "Tell the host operators. To try it on one host first, set `--env TAUCETI_SHARED_ATTEMPTS_DIR=` (empty) on the others."
-    },
-    {
-     "text": "It adds a small concurrency protocol (a lock, budget generations, separate counts of started and ended attempts, undo after failed writes), about 480 lines in `survey.py`. Seven rounds of requested changes since 8 December mostly found one more ordering or failure that broke it, so later edits to this code will be risky.",
-     "weight": "moderate",
-     "fix": "Add the random-schedule check that the author describes, but did not include, to the test suite. Later, move the counters into a module of their own."
-    },
-    {
-     "text": "Each pull request gets fewer attempts in total. On a host that runs several models, the first ones may use up the budget before a stronger one tries, and an owned pull request is then closed.",
-     "weight": "minor",
-     "fix": "Acceptable: this is the purpose of the change, and the branch is kept. Raise the budget constants if good pull requests turn out to be closed."
-    },
-    {
-     "text": "An attempt whose worker was stopped stays counted but never counts as ended. If it was the last one, the pull request gets no more repairs at that head, no automatic closure and no `budget-spent` record, until the head moves or someone resets the counter. Until now another worker's own budget covered this.",
-     "weight": "minor",
-     "fix": "Let such an attempt expire once the round time limit has passed. Meanwhile `tauceti status` counts the pull request as past its budget, and repository housekeeping closes one left `awaiting-author` without activity for 9 days."
-    },
-    {
-     "text": "The allowance for provider outages (20 refunded attempts per pull request and stage, never reset) is shared too. In a test with 8 workers, 23 outage rounds on one pull request used up its `fix` budget without an agent ever running; with separate counters it took 177.",
-     "weight": "minor",
-     "fix": "Keep this one allowance per worker, or reset it after an attempt that did run."
-    }
-   ],
-   "worth_it": "yes",
-   "judgement": "A good idea, and ready to merge. Budgets that multiply with the number of workers do not do their job, and the waste has been seen in practice. The price is delicate code, but its failures keep a pull request open rather than close it, and it has been tested unusually hard. Merge it before `TauCetiWorker#877`, which touches the same code and has to be adapted to shared budgets; the other order would reopen a change that took seven rounds to approve.",
-   "open_issues": [
-    {
-     "who": "CBirkbeck",
-     "text": "An attempt cut off by a hard kill, or by a disk that keeps failing, stays counted until someone resets the counter. This is documented and accepted in the approval.",
-     "url": "https://github.com/TauCetiProject/TauCetiWorker/pull/673#pullrequestreview-6574856945",
-     "blocking": false
-    },
-    {
-     "who": "roed-math",
-     "text": "The shared outage allowance runs out faster the more workers a host has, after which attempts that never ran count as used.",
-     "url": "https://github.com/TauCetiProject/TauCetiWorker/pull/673",
-     "blocking": false
-    },
-    {
-     "who": "roed-math",
-     "text": "The description does not say that Fleet already sets the variable by default, so merging turns sharing on there.",
-     "url": "https://github.com/TauCetiProject/TauCetiWorker/pull/673",
-     "blocking": false
-    }
-   ],
-   "depends_on": [],
-   "limits": "CI is green at this head, which is 24 commits behind `main`. Merged with current `main` locally, 24 test modules around the changed code pass, and 400 random schedules of three workers with refunds, resets and killed workers broke no rule. No live host, no directory shared by several users and no macOS run was tried; the full test suite was not rerun."
   },
   "TauCetiWorker#877": {
    "id": "TauCetiWorker#877",
