@@ -1,5 +1,5 @@
 {
- "updated": "2027-01-02T04:41:36Z",
+ "updated": "2027-01-02T05:15:52Z",
  "prs": {
   "TauCeti#66401": {
    "id": "TauCeti#66401",
@@ -617,63 +617,58 @@
   },
   "TauCetiReview#308": {
    "id": "TauCetiReview#308",
-   "head": "1a85d331660f74d8dae94a43aa61f9119570b8ca",
-   "verdict": "changes",
+   "head": "f2019dee9c0a8d491298d6f43c948cca475148af",
+   "verdict": "pass",
    "by": "Claude Opus 5.6",
-   "what": "A review round judges a PR with about ten rubrics, one after another, and posts only at the end. If the AI provider fails partway (expired login, used-up quota), nothing is posted, and until now a rubric that had already finished never closed its thread or answered the author's objection. This PR puts such a rubric back to its state before the round, so that the next round judges it again and posts the result. Rounds stopped by a reviewer crash already work this way.",
+   "what": "A review round judges a PR with about ten rubrics, one after another, and posts only at the end. If the AI provider fails partway (expired login, used-up quota), nothing is posted, and until now a rubric that had already finished never closed its thread or answered the author's objection. This PR puts such a rubric back to its state before the round, so that the next round judges it again and posts the result. Rounds stopped by a reviewer crash already worked this way; they now use the same code.",
    "upsides": [
-    "Authors get the missing answer, and the thread of a resolved finding is closed. In 252 simulated provider failures in the default mode, the current code lost a reply or a close in 120 cases, and this PR in none.",
-    "Crashes and provider failures now share one piece of code. The handling of crashes did not change in 180 simulated cases.",
-    "The change is small, and its tests fail on the current code for the right reason."
+    "Authors get the missing answer, and the thread of a resolved finding is closed. In 1,000 simulated series of provider failures, the current code lost a reply in 264 and left a thread open in 354. With this PR no reply was lost, and a thread stayed open in 26, only where an earlier round had never been posted.",
+    "It also fixes an error that exists today after crashes: a finding withdrawn in a manual re-review could come back and stay on the PR.",
+    "The change is small, and its tests now cover manual and reply mode and a crash."
    ],
    "downsides": [
     {
-     "text": "After a manual re-review, the approval of a rubric can be thrown away and its old objection published again. It then stays until a new commit, a reply or another manual re-review.",
-     "weight": "moderate",
-     "fix": "A small change in the same function, described in the review. It also fixes the same problem after crashes."
-    },
-    {
-     "text": "Affected rubrics are judged a second time, which costs money and can give a different verdict. If the provider keeps failing partway, this repeats with no limit except the worker's growing pauses, because provider failures are not charged to the PR.",
+     "text": "Affected rubrics are judged a second time, which costs money and can give a different verdict. If the provider fails again and again on the same PR, this repeats, limited only by the worker's growing pauses, because provider failures are not charged to the PR.",
      "weight": "minor",
-     "fix": "Do not put back approvals whose thread was already closed. In the longer run, record in the saved state that a reply or a close is still owed, so that it can be posted without judging again. That could also cover a killed process and a PR that gets a new commit before posting, where replies are still lost."
+     "fix": "In the longer run, record in the saved state that a reply or a close is still owed, so that it can be posted without judging again. This could also cover rounds that are killed."
     },
     {
      "text": "The cost report leaves out one of the two runs of such a rubric.",
      "weight": "minor",
-     "fix": "Record the stopped round, as is already done after a crash."
+     "fix": "None needed now. Only a few runs are affected."
     }
    ],
-   "worth_it": "yes, with changes",
-   "judgement": "Yes, with changes. The idea is right and small, and it follows what already happens after a crash. The problem is rare, though: in the public archive of reviews since 14 December (PRs from number 60000), 25 rounds were ended by a provider failure, and in only one of them had rubrics turned from objection to approval (three rubrics). Manual re-reviews are rare as well (6 rounds in the same period), but a wrong objection that stays on a PR is worse than a thread left open, so that case should be fixed first. There is no hurry.",
+   "worth_it": "yes",
+   "judgement": "Yes. The idea is right and small, and the problem from the first review is fixed. The gain is modest, because the situation is rare: in the public archive of reviews since 14 December (PRs from number 60000), 25 rounds were ended by a provider failure, and in only one of them had rubrics turned from objection to approval. No PR there had two such rounds, so the repeated cost and the losses that remain should hardly ever occur. The two points the author left out do not speak against merging.",
    "open_issues": [
     {
      "who": "roed-math",
-     "text": "After a manual re-review that a provider failure cuts short, an approval is replaced by the old objection, and later default rounds publish that objection without judging it again.",
-     "url": "https://github.com/TauCetiProject/TauCetiReview/pull/308#pullrequestreview-6588090362",
-     "blocking": true
+     "text": "A rubric hit by the provider failure itself is judged again after every further failure, even if its thread was closed long ago. With many failures in a row, a PR may not get finished.",
+     "url": "https://github.com/TauCetiProject/TauCetiReview/pull/308#pullrequestreview-6588245966",
+     "blocking": false
     },
     {
      "who": "roed-math",
-     "text": "Approvals whose thread was closed in an earlier round are put back too, although nothing is owed, so finished work is repeated.",
+     "text": "The repeated run has the same key in the archive as the first, so the cost report counts only one of them. Left out on purpose.",
      "url": "https://github.com/TauCetiProject/TauCetiReview/pull/308#pullrequestreview-6588090362",
      "blocking": false
     },
     {
      "who": "roed-math",
-     "text": "The repeated run has the same key in the archive as the first, so the cost report counts only one of them.",
+     "text": "Replies and closes are still lost if the process is killed after a rubric finished, and some replies if a new commit arrives before posting. This is not new, and the author leaves it for later.",
      "url": "https://github.com/TauCetiProject/TauCetiReview/pull/308#pullrequestreview-6588090362",
      "blocking": false
     },
     {
      "who": "roed-math",
-     "text": "Replies and closes are still lost if the process is killed after a rubric finished, and some replies if a new commit arrives before posting. This is not new.",
-     "url": "https://github.com/TauCetiProject/TauCetiReview/pull/308#pullrequestreview-6588090362",
+     "text": "If the rubric an author objected to crashes while another rubric has a finding, the round is posted and the author never gets the reply. This is not new.",
+     "url": "https://github.com/TauCetiProject/TauCetiReview/pull/308#pullrequestreview-6588245966",
      "blocking": false
     }
    ],
    "depends_on": [],
-   "limits": "All rounds were simulated with a stand-in reviewer. Nothing was posted to GitHub or Forgejo, and the worker's code was only read. The counts from the archive cover only reviews that were uploaded there. No conflicts with TauCetiReview#299, TauCetiReview#304, TauCetiReview#305, TauCetiReview#306 or TauCetiReview#307.",
-   "review_url": "https://github.com/TauCetiProject/TauCetiReview/pull/308#pullrequestreview-6588090362"
+   "limits": "All rounds were simulated with a stand-in reviewer, and posting was simulated too. The worker's code was only read. The counts from the archive cover only reviews that were uploaded there. No conflicts with TauCetiReview#299, TauCetiReview#304, TauCetiReview#305, TauCetiReview#306 or TauCetiReview#307.",
+   "review_url": "https://github.com/TauCetiProject/TauCetiReview/pull/308#pullrequestreview-6588245966"
   },
   "TauCetiRoadmap#10320": {
    "id": "TauCetiRoadmap#10320",
