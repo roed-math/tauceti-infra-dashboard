@@ -1,5 +1,5 @@
 {
- "updated": "2027-01-02T01:22:41Z",
+ "updated": "2027-01-02T01:32:19Z",
  "prs": {
   "TauCeti#66401": {
    "id": "TauCeti#66401",
@@ -560,6 +560,66 @@
    ],
    "limits": "No reviewer model was run, so the author's replay results are unchecked. How often reviewers would object wrongly is not known. `lake shake` was tried only on a small project.",
    "review_url": "https://github.com/TauCetiProject/TauCetiReview/pull/306#pullrequestreview-6587160569"
+  },
+  "TauCetiReview#307": {
+   "id": "TauCetiReview#307",
+   "head": "15b6e221246a79d830ab33c86c3bd68dd4bce720",
+   "verdict": "changes",
+   "by": "Claude Opus 5.6",
+   "what": "`agy` is Google's Antigravity command-line tool, one of the optional AI reviewers. When the review engine was started through `uv` on Linux, which is the documented way, every shell command that reviewer tried failed, so it could read files but not search, and its verdicts still counted. This PR runs those commands through the system's Python instead, and stops at startup if no usable Python is found.",
+   "upsides": [
+    "It fixes a real failure. In a simulation of the `agy` sandbox, every command failed before the change, with the error the author reports, and worked after it.",
+    "A machine that cannot run the commands at all now stops with a clear message, before any model is called and without charging a pull request.",
+    "The limits on what the reviewer can read and write are unchanged."
+   ],
+   "downsides": [
+    {
+     "text": "The engine now needs the Python module `ctypes` for every review, not only for `agy`. A Python built without it, which can happen with `pyenv`, can no longer run any reviewer. A worker on such a machine would count the failure against each pull request it picks.",
+     "weight": "moderate",
+     "fix": "Load the sandbox module only when `agy` is used. This is a small edit, and it worked when tried."
+    },
+    {
+     "text": "The startup check runs outside the `agy` sandbox, so it can pass while every command inside still fails. This happens when the temporary directory is set to a place outside `/tmp`, and probably on a Mac started through `uv`.",
+     "weight": "moderate",
+     "fix": "Always put the script in `/tmp`, try one command on a Mac, and have the engine reject a review in which no command ran."
+    },
+    {
+     "text": "Machines without the needed kernel sandbox, such as Linux before version 6.2, can no longer run `agy` reviews. Until now they gave reviews without search. If `agy` is listed together with another reviewer, that one stops too.",
+     "weight": "minor",
+     "fix": "None needed if this is intended. An operator can leave `agy` out of the reviewer list."
+    }
+   ],
+   "worth_it": "yes, with changes",
+   "judgement": "Yes, once the `ctypes` dependency is limited to `agy`. Without this fix, a reviewer that cannot search approves and rejects pull requests. The PR removes one cause of that, but the engine still cannot tell when it happens for another reason, and the archive suggests that it has. A check after each review is worth a follow-up.",
+   "open_issues": [
+    {
+     "who": "roed-math",
+     "text": "On a Python without `ctypes`, the engine fails at startup for every reviewer, including Claude and Codex.",
+     "url": "https://github.com/TauCetiProject/TauCetiReview/pull/307#pullrequestreview-6587267963",
+     "blocking": true
+    },
+    {
+     "who": "roed-math",
+     "text": "If `TMPDIR` points outside `/tmp`, every `agy` command still fails and the startup check passes. This was already so before the PR.",
+     "url": "https://github.com/TauCetiProject/TauCetiReview/pull/307#pullrequestreview-6587267963",
+     "blocking": false
+    },
+    {
+     "who": "roed-math",
+     "text": "The engine accepts a verdict even if every command failed. At least seven of about 1,400 archived `agy` reviews, from 18 to 25 December 2026, report a sandbox failure that this PR probably does not fix. The archive marks all commands as successful, so it cannot show how many reviews were affected.",
+     "url": "https://github.com/TauCetiProject/TauCetiReview/pull/307#pullrequestreview-6587267963",
+     "blocking": false
+    },
+    {
+     "who": "roed-math",
+     "text": "The documentation of `agy` suggests that macOS hides a `uv` Python as well. Nobody has tested this.",
+     "url": "https://github.com/TauCetiProject/TauCetiReview/pull/307#pullrequestreview-6587267963",
+     "blocking": false
+    }
+   ],
+   "depends_on": [],
+   "limits": "`agy` was not available, so its sandbox was simulated from the author's description and its documentation. macOS, NixOS, Bubble, `pyenv`, Homebrew and older kernels were not tested; the missing `ctypes` was simulated. No conflicts with TauCetiReview#299, TauCetiReview#304, TauCetiReview#305 or TauCetiReview#306.",
+   "review_url": "https://github.com/TauCetiProject/TauCetiReview/pull/307#pullrequestreview-6587267963"
   },
   "TauCetiRoadmap#10320": {
    "id": "TauCetiRoadmap#10320",
