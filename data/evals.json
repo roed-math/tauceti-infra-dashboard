@@ -1,5 +1,5 @@
 {
- "updated": "2027-01-02T02:59:15Z",
+ "updated": "2027-01-02T03:56:45Z",
  "prs": {
   "TauCeti#66401": {
    "id": "TauCeti#66401",
@@ -1082,48 +1082,6 @@
    "limits": "The comparison with a real WebGL map could not be tested, nor its rules for accepted differences. The picking-only scope and the graphics-card options were not rerun in a browser at this version. The map query and selection checks were not rerun; they pass in CI. GitHub still shows \"changes requested\" from an earlier `roed-math` review whose points are all fixed.",
    "review_url": "https://github.com/TauCetiProject/TauCetiWebsite/pull/88#pullrequestreview-6580942998"
   },
-  "TauCetiWorker#1210": {
-   "id": "TauCetiWorker#1210",
-   "head": "d3b02139e4c5b93787f1604c028a13e875b2f813",
-   "verdict": "pass",
-   "by": "Claude Opus 5.6",
-   "what": "Turns two fixed waiting times of the worker's disk cleanup into settings, for people who run workers on hosts with little space. One is how long a worker is left alone after its private build store was cleared (12 hours), the other how old an unused copy of the Tau Ceti source, kept for the Mathlib overlap scan, must be before it is deleted (24 hours). The defaults stay the same.",
-   "upsides": [
-    "Hosts with little disk space can clean up sooner without changing the code.",
-    "Nothing changes for anybody who does not set them. Negative numbers and text that is not a number are logged, and the default is used.",
-    "The protections stay in place: the current source copy and copies in use by a running process are never deleted, whatever the setting.",
-    "Small and tested. Both affected test files pass with this change merged into current main."
-   ],
-   "downsides": [
-    {
-     "text": "The 12-hour setting does not work the way the description says. On a host with the hourly cleanup timer installed, the cleanup reads its settings from the environment in which the timer was installed, so an entry in a worker's `env` table has no effect, and no message says so.",
-     "weight": "minor",
-     "fix": "Say in `docs/workers.md` that the variable must be set when the cleanup service is installed, and that it applies to the whole host."
-    },
-    {
-     "text": "With a short wait, the cleanup tends to pick the same worker again and again: it always takes the one whose build tree is oldest. That worker then refills its store each time.",
-     "weight": "minor",
-     "fix": "Mention this in the documentation, or prefer the worker that was cleared longest ago."
-    },
-    {
-     "text": "Two more settings in an already long list. The source copies are shared by all workers on a host, so the shortest time set by any of them applies to all.",
-     "weight": "minor",
-     "fix": ""
-    }
-   ],
-   "worth_it": "yes",
-   "judgement": "A harmless and useful small change for hosts with little space, with the old behaviour as the default. The downsides are limited to people who use the settings, and one or two sentences of documentation would deal with them.",
-   "open_issues": [
-    {
-     "who": "Claude Opus 5.6",
-     "text": "The description says that persistent workers can set both variables in their `env` table. For `TAUCETI_CACHE_RECLAIM_COOLDOWN_HOURS` this has no effect where the cleanup timer is installed, and the documentation does not say where to set it.",
-     "url": "https://github.com/TauCetiProject/TauCetiWorker/pull/1210",
-     "blocking": false
-    }
-   ],
-   "depends_on": [],
-   "limits": "The point about the cleanup timer comes from reading the code, not from an installed timer. No real cleanup was run on a full disk. The macOS check on this commit did not run because no machine was available."
-  },
   "TauCetiWorker#1236": {
    "id": "TauCetiWorker#1236",
    "head": "b219cc305e8bd011c3102fe13a5cf698022dbade",
@@ -1255,67 +1213,6 @@
    "depends_on": [],
    "limits": "Tried with Pi 1.12.0 and 0.73.1 against a local test endpoint only: no paid provider, no real round on GitHub, and not the Bedrock, Vertex or Codex-login providers. CI passes, including macOS. Fourteen modules of the full test suite fail in the test environment, and the same modules fail there without this change. The open TauCetiWorker#1462 conflicts with this branch, so whichever merges second needs a rebase.",
    "review_url": "https://github.com/TauCetiProject/TauCetiWorker/pull/1299#pullrequestreview-6581894819"
-  },
-  "TauCetiWorker#1340": {
-   "id": "TauCetiWorker#1340",
-   "head": "46ecc2eed1a4529b807d06c4d58cda064ee4c8e6",
-   "verdict": "pass",
-   "by": "Claude Opus 5.6",
-   "what": "Before a round on a worker's own host, the worker copies the host's shared Mathlib build into its private Lake store (the folder where Lake looks for finished build outputs). Lake then finds every Mathlib module there and no longer copies Mathlib into the round's temporary layer. It concerns workers that use the shared Mathlib build, each time they meet a new Mathlib version.",
-   "upsides": [
-    "Saves about 6 GB of temporary disk space and writing per worker for each new Mathlib version, by the author's measurement on one host. Without it, Lake changes the permissions of each Mathlib file once, and that makes the system copy the whole file.",
-    "The effect is real with Lake itself. On a small test package with Lean 4.37.0 and 4.38.0-rc2 (the version Tau Ceti uses now), Lake changed and copied all 21 outputs of the dependency without this change and none with it. The records written were the same as Lake's own.",
-    "Both problems from the first review are fixed, checked with a real Lake. With the earlier version, removing an old Mathlib version made the next build fail; now it passes. A rebuild no longer touches the shared build.",
-    "If the copying fails, for example because the disk is full, the round goes on, no damaged file is left, and the next round completes the work. Nothing happens on hosts without the shared build or with Lake's artifact cache off."
-   ],
-   "downsides": [
-    {
-     "text": "Each worker still keeps its own full copy of Mathlib, about 7 GB per version, as before. The first version of this change used links and would have saved that too, but links were unsafe. Copies of old versions stay until the store is cleared, normally after three days.",
-     "weight": "moderate",
-     "fix": "Where the file system supports it, make the copies share disk blocks with the original (reflinks). They would then cost almost nothing and stay independent."
-    },
-    {
-     "text": "The worker now writes Lake's internal store format itself (file names, record layout, version number). If a future Lake changes the format, the seeding could stop helping without anyone noticing, since the tests only imitate Lake.",
-     "weight": "minor",
-     "fix": "Add a small test that runs a real `lake build` on a tiny package; the follow-up review did this by hand."
-    },
-    {
-     "text": "All Mathlib modules are copied before the round's own preparation starts (about 30 seconds on the author's host), including modules Tau Ceti does not use and in rounds that then stop for another reason.",
-     "weight": "minor",
-     "fix": ""
-    }
-   ],
-   "worth_it": "yes",
-   "judgement": "A good change. It removes a wasteful copy that the project's own documentation lists as a known problem, it is limited to one place, and it fails safely. The gain is smaller than the description suggests, because the permanent 7 GB per worker remains. What is still open concerns tests, documentation and a rarely used setting, and need not hold up the merge.",
-   "open_issues": [
-    {
-     "who": "roed-math",
-     "text": "The pull request's description still explains the first version: symbolic links, why they were chosen, and what happens when they dangle. The code now makes copies. `docs/plans/no-private-builds.md` also still lists this work as to be done.",
-     "url": "https://github.com/TauCetiProject/TauCetiWorker/pull/1340#pullrequestreview-6580957804",
-     "blocking": false
-    },
-    {
-     "who": "roed-math",
-     "text": "With `TAUCETI_CACHE_SERVICE` set to empty (Tau Ceti's own build cache switched off), the copying step is skipped, so those rounds keep the old, wasteful behaviour. The documentation does not say so.",
-     "url": "https://github.com/TauCetiProject/TauCetiWorker/pull/1340#pullrequestreview-6580957804",
-     "blocking": false
-    },
-    {
-     "who": "roed-math",
-     "text": "The test that the worker really starts the copying checks only the order of two steps: it still passes when the call is changed so that nothing is copied.",
-     "url": "https://github.com/TauCetiProject/TauCetiWorker/pull/1340#pullrequestreview-6580957804",
-     "blocking": false
-    },
-    {
-     "who": "roed-math",
-     "text": "One new test fails instead of being skipped on a machine that has `bwrap` but does not allow user namespaces.",
-     "url": "https://github.com/TauCetiProject/TauCetiWorker/pull/1340#pullrequestreview-6580957804",
-     "blocking": false
-    }
-   ],
-   "depends_on": [],
-   "limits": "Not tried in a live round or with a full Mathlib build; the disk savings and the 30 seconds are the author's figures, and the live measurement was made with an earlier, link-based version. That current Mathlib builds record their outputs in the expected form is an assumption; a build for Lean 4.35.0 does. The test that needs a read-only mount could not run in the test environment, and 26 of the 92 shared-Mathlib tests were skipped there. The macOS check on this commit did not run because no machine was available.",
-   "review_url": "https://github.com/TauCetiProject/TauCetiWorker/pull/1340#pullrequestreview-6580957804"
   },
   "TauCetiWorker#1383": {
    "id": "TauCetiWorker#1383",
@@ -1865,60 +1762,6 @@
    "depends_on": [],
    "limits": "No live Codex usage request was made, so the weekly format was not confirmed first hand. The driver loop was run against a simulated endpoint with simulated time. Thirteen related test modules were run locally; the full suite passed in CI. Bubble containers and real Codex sessions were not exercised.",
    "review_url": "https://github.com/TauCetiProject/TauCetiWorker/pull/1461#pullrequestreview-6580818835"
-  },
-  "TauCetiWorker#1462": {
-   "id": "TauCetiWorker#1462",
-   "head": "68822d0e94d8a0397b8fedf667f7e2e771c33ecb",
-   "verdict": "pass",
-   "by": "Claude Opus 5.6",
-   "what": "A Codex worker waiting on a long build now waits for up to the command budget (an hour by default, two hours for queue repairs, less if the round is ending) instead of waking every five minutes. It changes one Codex launch option and a sentence in the prompts, on the host and in Bubble.",
-   "upsides": [
-    "Each wake-up sends the conversation to the model again only to read \"still running\". The reporter of the issue measured a median of 155k uncached input tokens per session before and 66k after a similar local workaround.",
-    "Fewer wake-ups also give Codex fewer occasions to drift into needless checks during a build.",
-    "The wait follows the worker's existing command limit, so there is no new setting to maintain, and resumed Codex sessions now get the same options as fresh ones.",
-    "The change is small and each part of it is covered by a test that fails when that part is broken."
-   ],
-   "downsides": [
-    {
-     "text": "A hung command is noticed later. Codex used to look every five minutes; now it may look only once an hour, and no limit stops the command for it. The prompt still says to wait until the command exits, so Codex may simply wait another hour.",
-     "weight": "moderate",
-     "fix": "Add one sentence to the prompt: after a full wait, check that the command is making progress and interrupt it if it is not."
-    },
-    {
-     "text": "The wait is computed when Codex starts. A build begun in the last hour of a six-hour round can be waited on until the round ends, and unpushed work is then lost. Claude workers already have the same limitation.",
-     "weight": "minor",
-     "fix": ""
-    },
-    {
-     "text": "The prompt text names Codex tools and parameters (`write_stdin`, `wait`, `yield_time_ms`). If a later Codex version renames them, the text stops working without any test failing.",
-     "weight": "minor",
-     "fix": "Check the wording when the Codex version in the Dockerfile is raised."
-    },
-    {
-     "text": "It conflicts with the open `TauCetiWorker#1299` (Pi support); each merges cleanly with `main` on its own.",
-     "weight": "minor",
-     "fix": "Merge one, then have the other resolve the small conflict."
-    }
-   ],
-   "worth_it": "yes",
-   "judgement": "Yes. It removes a clear waste of subscription quota with a small, well tested change. The main cost is slower reaction to a hung build, but it is now capped at the command budget rather than the four hours first proposed, which matches what the project already accepts for Claude. The saving itself was seen in a handful of mixed sessions, not in a controlled comparison, so it is worth a look at Codex token use after the merge.",
-   "open_issues": [
-    {
-     "who": "roed-math",
-     "text": "The prompt does not tell Codex to check or interrupt a command that is still running after a full wait.",
-     "url": "https://github.com/TauCetiProject/TauCetiWorker/pull/1462#discussion_r5114407603",
-     "blocking": false
-    },
-    {
-     "who": "roed-math",
-     "text": "Queue repair prompts do not mention the longer wait, so the new setting probably does little for queue repairs.",
-     "url": "https://github.com/TauCetiProject/TauCetiWorker/pull/1462#pullrequestreview-6566540128",
-     "blocking": false
-    }
-   ],
-   "depends_on": [],
-   "limits": "No live Codex session or Bubble container was run, so whether the models follow the new instructions was not checked, and the token saving was not measured again. Codex behaviour was read from the source of version 0.169.1, the one in the Dockerfile. The open TauCetiWorker#1299 conflicts with this branch, so whichever merges second needs a rebase.",
-   "review_url": "https://github.com/TauCetiProject/TauCetiWorker/pull/1462#pullrequestreview-6580802963"
   },
   "TauCetiWorker#1465": {
    "id": "TauCetiWorker#1465",
