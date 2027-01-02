@@ -1,5 +1,5 @@
 {
- "updated": "2027-01-02T06:48:12Z",
+ "updated": "2027-01-02T06:48:22Z",
  "prs": {
   "TauCeti#66401": {
    "id": "TauCeti#66401",
@@ -2339,11 +2339,11 @@
     }
    ],
    "worth_it": "yes, with changes",
-   "judgement": "A reasonable idea with a modest benefit. The rule is strict enough that a wrong closure is unlikely, and a closed pull request keeps its branch. The code is correct on today's `main`, but Fleet hosts will share budgets once `TauCetiWorker#673` is merged, and there it needs the adaptation described above. Worth finishing if that stays small; if it grows, shortening the 9-day housekeeping rule would give most of the benefit.",
+   "judgement": "A reasonable idea with a modest benefit. The rule is strict enough that a wrong closure is unlikely, and a closed pull request keeps its branch. The code was correct before `TauCetiWorker#673` merged, but Fleet hosts share budgets now, so it needs the adaptation described above. Worth finishing if that stays small; if it grows, shortening the 9-day housekeeping rule would give most of the benefit.",
    "open_issues": [
     {
      "who": "roed-math",
-     "text": "Once `TauCetiWorker#673` is merged, the survey, the final budget check and the record of the last attempt have to follow shared budgets, with tests using two workers.",
+     "text": "Now that `TauCetiWorker#673` is merged, the survey, the final budget check and the record of the last attempt have to follow shared budgets, with tests using two workers.",
      "url": "https://github.com/TauCetiProject/TauCetiWorker/pull/877",
      "blocking": true
     },
@@ -2354,13 +2354,8 @@
      "blocking": false
     }
    ],
-   "depends_on": [
-    {
-     "ref": "TauCetiWorker#673",
-     "why": "both change the same budget checks; that one is approved, and this one has to be adapted to it"
-    }
-   ],
-   "limits": "CI is green at this head, which is 237 commits behind `main`. Merged with current `main` locally there is no conflict, and 16 test modules around the change pass. The combination with `TauCetiWorker#673` was tested with a minimal conflict resolution, so details depend on how it is really resolved. No live closure was tried. The counts of red pull requests include authors whose workers would not use this rule."
+   "depends_on": [],
+   "limits": "CI is green at this head, which is 237 commits behind `main`. Since `TauCetiWorker#673` merged on 2 January it conflicts with `main`. Before that it merged without conflict and 16 test modules around the change passed. The combination with `TauCetiWorker#673` was tested with a minimal conflict resolution, so details depend on how it is really resolved. No live closure was tried. The counts of red pull requests include authors whose workers would not use this rule."
   }
  }
 }
