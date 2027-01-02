@@ -1,5 +1,5 @@
 {
- "updated": "2027-01-02T02:15:33Z",
+ "updated": "2027-01-02T02:59:15Z",
  "prs": {
   "TauCeti#66401": {
    "id": "TauCeti#66401",
@@ -2374,14 +2374,14 @@
   },
   "TauCetiWorker#1479": {
    "id": "TauCetiWorker#1479",
-   "head": "271d582163d798b1226af99fb03281f67fbab34b",
+   "head": "c7c4ec2edec742d9578083482f81d6b1565f15f3",
    "verdict": "pass",
    "by": "Claude Opus 5.6",
    "what": "When a merge-queue batch fails because a file imports a module that another commit moved or deleted, the agent that repairs the batch is now told which commit did it and where the module went. This works both for failures found by staging's import check and for those found by the repair worker's own build.",
    "upsides": [
     "The hint is accurate. I replayed it on all 20 staging runs since 13 November that stopped at the import check. Each of the 70 missing imports got a destination that exists in its batch, and in the 66 cases that have since changed on `main`, the importing file now uses exactly that module.",
     "The agent no longer has to search the history itself, and it sees at once whether a batch member or `main` moved the module. A module that was moved again or later deleted is now followed for up to three moves.",
-    "It is cheap: the 70 lookups took 2.6 s in total, and during the worker's own build a slow or failed lookup only leaves the hint out.",
+    "It is cheap and cannot block a repair: the 70 lookups took 2.5 s in total, and a failed lookup only leaves the hint out.",
     "When Git only guesses a rename from similar content, the text says so and gives the similarity."
    ],
    "downsides": [
@@ -2389,26 +2389,14 @@
      "text": "The gain is small and not measured. Only 4 staging runs since 4 December failed this way. The hint shortens the repair but does not prevent the failed run, and nobody has compared repair times with and without it.",
      "weight": "minor",
      "fix": "Compare the length of such repairs before and after the change."
-    },
-    {
-     "text": "For failures found by staging, an error in the lookup stops the whole repair task, although the hint is optional. It takes a file name that is not UTF-8 or an import path that leaves the repository. Neither exists on `main` today.",
-     "weight": "minor",
-     "fix": "Catch the error and leave the hint out, as the other route already does."
     }
    ],
    "worth_it": "yes",
    "judgement": "Yes. It is a small change that gives the agent correct information at almost no cost, and a wrong hint would still be caught by the build. On the author's question whether a script should later fix exact renames itself: I would wait. The evidence says it would be safe, since all 43 exact renames that can be checked were fixed by importing the new path, but there are few cases, and there should be fewer once stale imports are repaired on the pull requests themselves (`TauCetiTools#533` and `TauCetiWorker#1433` are merged, `TauCeti#74076` is open). If failures of this kind continue after that, the script should run before the agent starts, as the automatic rewrite of numeric projections already does, and share its rename lookup with this hint.",
-   "open_issues": [
-    {
-     "who": "roed-math",
-     "text": "In the staging route, an error in the optional lookup makes the prompt fail instead of only leaving the hint out.",
-     "url": "https://github.com/TauCetiProject/TauCetiWorker/pull/1479#pullrequestreview-6587440643",
-     "blocking": false
-    }
-   ],
+   "open_issues": [],
    "depends_on": [],
-   "limits": "No repair agent was run with the new text and no real Lake build was made.",
-   "review_url": "https://github.com/TauCetiProject/TauCetiWorker/pull/1479#pullrequestreview-6587440643"
+   "limits": "No repair agent was run with the new text and no real Lake build was made. The CI job `test (portable)` is red at this head because of a test that also fails at random on other branches. It needs a rerun, and `TauCetiWorker#1465` changes that test.",
+   "review_url": "https://github.com/TauCetiProject/TauCetiWorker/pull/1479#pullrequestreview-6587683564"
   },
   "TauCetiWorker#1480": {
    "id": "TauCetiWorker#1480",
