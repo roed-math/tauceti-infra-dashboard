@@ -1,5 +1,5 @@
 {
- "updated": "2027-01-02T03:56:45Z",
+ "updated": "2027-01-02T03:57:08Z",
  "prs": {
   "TauCeti#66401": {
    "id": "TauCeti#66401",
@@ -1211,7 +1211,7 @@
     }
    ],
    "depends_on": [],
-   "limits": "Tried with Pi 1.12.0 and 0.73.1 against a local test endpoint only: no paid provider, no real round on GitHub, and not the Bedrock, Vertex or Codex-login providers. CI passes, including macOS. Fourteen modules of the full test suite fail in the test environment, and the same modules fail there without this change. The open TauCetiWorker#1462 conflicts with this branch, so whichever merges second needs a rebase.",
+   "limits": "Tried with Pi 1.12.0 and 0.73.1 against a local test endpoint only: no paid provider, no real round on GitHub, and not the Bedrock, Vertex or Codex-login providers. CI passes, including macOS. Fourteen modules of the full test suite fail in the test environment, and the same modules fail there without this change. TauCetiWorker#1462 has since merged and conflicts with this branch in `agents.py`, so the author has to rebase before this can merge.",
    "review_url": "https://github.com/TauCetiProject/TauCetiWorker/pull/1299#pullrequestreview-6581894819"
   },
   "TauCetiWorker#1383": {
